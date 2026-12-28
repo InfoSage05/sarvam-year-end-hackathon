@@ -1,0 +1,8 @@
+@import "tailwindcss";
+:root { color-scheme: light dark; }
+body { @apply bg-stone-100 text-stone-900 dark:bg-stone-900 dark:text-stone-100; }
+.card { @apply rounded-2xl bg-white p-4 shadow-sm dark:bg-stone-800; }
+.btn { @apply min-h-12 rounded-xl bg-orange-600 px-4 py-2 font-semibold text-white disabled:opacity-40; }
+.btn2 { @apply inline-flex min-h-12 items-center justify-center rounded-xl border border-stone-300 px-4 py-2 disabled:opacity-40 dark:border-stone-600; }
+.field { @apply min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 dark:border-stone-600 dark:bg-stone-800; }
+.muted { @apply text-sm text-stone-500 dark:text-stone-400; }

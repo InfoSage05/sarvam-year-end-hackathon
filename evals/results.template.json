@@ -1,0 +1,13 @@
+{
+  "status": "NOT YET RUN",
+  "runAt": null,
+  "url": null,
+  "input": "typed text",
+  "total": 30,
+  "passed": null,
+  "errors": null,
+  "wrongWithoutQuestion": null,
+  "medianMs": null,
+  "slowestMs": null,
+  "cases": []
+}
