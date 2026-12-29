@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { CyberScrambleText } from "@/components/CyberTransition";
 import { InkBrushDivider } from "@/components/InkPrimitives";
 import { DISH, TABLE } from "@/data";
 import { say } from "@/lib/client/api";
@@ -12,6 +13,7 @@ import { computeProgression } from "@/lib/engine/progression";
 import { SLOTS, type LogItem, type Slot } from "@/lib/types";
 import type { AppData } from "./App";
 import { IconBolt, IconChat, IconCheck, IconCompass, IconMic, IconScan } from "./Icons";
+import { WebCoach } from "./WebCoach";
 
 const range = (r: { lo: number; hi: number }) => `${Math.round(r.lo)}–${Math.round(r.hi)}`;
 
@@ -132,13 +134,23 @@ export default function Today({
                 <p className="font-mono text-[11px] uppercase tracking-widest text-[#FF1E2D]">
                   ACTIVE SLOT // {t[slot].toUpperCase()}
                 </p>
-                <h2 className="font-hud text-xl font-black uppercase tracking-wider text-[#F8F8FA] sm:text-2xl">
-                  Time for {t[slot]}
+                <h2 className="cyber-title text-2xl text-[#F8F8FA] sm:text-3xl">
+                  <CyberScrambleText text={`TIME FOR ${t[slot].toUpperCase()}`} />
                 </h2>
               </div>
-              <span className="rounded border border-[#353545] bg-[#070709] px-2.5 py-1 font-mono text-xs text-[#A2A2B2]">
-                {today}
-              </span>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={openMic}
+                  title="Talk to Web Coach"
+                  className="mm-tap hidden rounded-lg border border-[#FF1E2D]/40 bg-[#070709]/85 p-1 transition hover:border-[#FF1E2D] sm:block"
+                >
+                  <WebCoach variant="flex" size={68} />
+                </button>
+                <span className="rounded border border-[#353545] bg-[#070709] px-2.5 py-1 font-mono text-xs text-[#A2A2B2]">
+                  {today}
+                </span>
+              </div>
             </div>
 
             <InkBrushDivider className="mt-2 h-2 w-full" />

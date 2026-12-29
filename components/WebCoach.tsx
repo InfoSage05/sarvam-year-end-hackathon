@@ -1,7 +1,7 @@
 "use client";
 
 export type CoachState = "idle" | "listening" | "thinking" | "speaking";
-export type CoachVariant = "hang" | "peek" | "badge";
+export type CoachVariant = "hang" | "peek" | "badge" | "swing" | "flex";
 
 const STATE_LABEL: Record<CoachState, string> = {
   idle: "Ready — tap mic or talk!",
@@ -65,6 +65,90 @@ export function WebCoach({
           {/* Gym sweatband accent */}
           <path d="M21 28c11-4 27-4 38 0" stroke="#F8F8FA" strokeWidth="2.5" strokeLinecap="round" opacity="0.85" />
         </svg>
+      </div>
+    );
+  }
+
+  if (variant === "swing") {
+    return (
+      <div
+        className={`pointer-events-none select-none ${className}`}
+        style={{ width: size, height: Math.round(size * 1.15) }}
+        aria-hidden="true"
+      >
+        <div className="mm-web-swing h-full w-full origin-top">
+          <svg viewBox="0 0 120 138" className="h-full w-full overflow-visible" fill="none">
+            {/* Silk web strand from top edge */}
+            <line x1="60" y1="0" x2="60" y2="40" stroke="#F8F8FA" strokeWidth="2.2" opacity="0.9" />
+            {/* Bent boots & legs gripping web */}
+            <path d="M52 34 L60 25 L68 34 L63 44 L57 44 Z" fill="#FF1E2D" stroke="#070709" strokeWidth="2" />
+            <path d="M60 40 L44 58 L50 78 L70 78 L76 58 Z" fill="#111116" stroke="#FF1E2D" strokeWidth="2.2" strokeLinejoin="round" />
+            {/* Upside-down crimson torso */}
+            <path d="M46 76 L74 76 L68 100 L52 100 Z" fill="#FF1E2D" stroke="#070709" strokeWidth="2.4" />
+            {/* Relaxed arms */}
+            <path d="M46 80 C34 88, 34 100, 46 105" stroke="#FF1E2D" strokeWidth="6.5" strokeLinecap="round" />
+            <path d="M74 80 C86 88, 86 100, 74 105" stroke="#FF1E2D" strokeWidth="6.5" strokeLinecap="round" />
+            {/* Upside-down Masked Head */}
+            <g transform="translate(60, 114) rotate(180)">
+              <ellipse cx="0" cy="0" rx="15" ry="17" fill="#FF1E2D" stroke="#070709" strokeWidth="2.5" />
+              <path d="M0 -17v34M-15 0h30M-10 -12l20 24M10 -12l-20 24" stroke="#070709" strokeWidth="1.1" opacity="0.6" />
+              <path d="M-11 -2c3-5 8-4 9 2-2 4-7 4-9-2z" fill="#F8F8FA" stroke="#070709" strokeWidth="2" className="mm-lens-blink" />
+              <path d="M11 -2c-3-5-8-4-9 2 2 4 7 4 9-2z" fill="#F8F8FA" stroke="#070709" strokeWidth="2" className="mm-lens-blink" />
+            </g>
+            {/* Animated spider-sense sparks */}
+            <g className="mm-sense-zap" stroke="#F8F8FA" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M30 112 L18 106 L22 115 L12 114" />
+              <path d="M90 112 L102 106 L98 115 L108 114" />
+            </g>
+          </svg>
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "flex") {
+    return (
+      <div
+        className={`relative inline-flex shrink-0 flex-col items-center ${className}`}
+        style={{ width: size }}
+        aria-label="Web Coach training animation"
+      >
+        <div className="mm-icon-float w-full">
+          <svg viewBox="0 0 130 120" className="h-auto w-full overflow-visible" fill="none">
+            {/* Floor shadow */}
+            <ellipse cx="65" cy="111" rx="34" ry="7" fill="#FF1E2D" opacity="0.22" />
+            {/* Ambient spark stars (Duolingo-style motion accents) */}
+            <path d="M18 32l4-8 4 8-8-4h8" stroke="#FF1E2D" strokeWidth="1.8" className="mm-sense-zap" />
+            <circle cx="112" cy="26" r="3" fill="#F8F8FA" className="mm-pulse-dot" />
+            <circle cx="106" cy="42" r="2" fill="#FF1E2D" className="mm-pulse-dot" />
+            {/* Athletic torso */}
+            <path d="M42 66 C42 54, 88 54, 88 66 L82 104 L48 104 Z" fill="#111116" stroke="#FF1E2D" strokeWidth="2.8" strokeLinejoin="round" />
+            <path d="M50 66 L65 78 L80 66" stroke="#FF1E2D" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            {/* Left braced arm */}
+            <path d="M42 68 C26 74, 24 88, 36 94" stroke="#FF1E2D" strokeWidth="9" strokeLinecap="round" />
+            {/* Animated Right Curling Arm + Dumbbell */}
+            <g className="mm-curl-arm" style={{ transformOrigin: "86px 72px" }}>
+              <path d="M86 70 C102 72, 108 58, 102 44" stroke="#FF1E2D" strokeWidth="9" strokeLinecap="round" />
+              {/* Dumbbell */}
+              <line x1="90" y1="42" x2="114" y2="42" stroke="#F8F8FA" strokeWidth="3.5" strokeLinecap="round" />
+              <rect x="86" y="34" width="6" height="16" rx="2" fill="#FF1E2D" stroke="#070709" strokeWidth="1.8" />
+              <rect x="112" y="34" width="6" height="16" rx="2" fill="#FF1E2D" stroke="#070709" strokeWidth="1.8" />
+            </g>
+            {/* Masked Head */}
+            <ellipse cx="65" cy="36" rx="20" ry="23" fill="#FF1E2D" stroke="#070709" strokeWidth="3" />
+            <path d="M65 13v46M45 36h40M51 20l28 32M79 20L51 52" stroke="#070709" strokeWidth="1.2" opacity="0.6" />
+            {/* Expressive blinking lenses */}
+            <path d="M49 32c4-6 11-5 13 2-3 5-10 5-13-2z" fill="#F8F8FA" stroke="#070709" strokeWidth="2.5" className="mm-lens-blink" />
+            <path d="M81 32c-4-6-11-5-13 2 3 5 10 5 13-2z" fill="#F8F8FA" stroke="#070709" strokeWidth="2.5" className="mm-lens-blink" />
+            {/* White gym headband */}
+            <path d="M47 24c10-3 26-3 36 0" stroke="#F8F8FA" strokeWidth="2.6" strokeLinecap="round" />
+          </svg>
+        </div>
+        {caption && (
+          <span className="mt-1 rounded border border-[#FF1E2D]/50 bg-[#070709]/90 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F8F8FA]">
+            {caption}
+          </span>
+        )}
       </div>
     );
   }

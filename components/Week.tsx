@@ -1,4 +1,5 @@
 "use client";
+import { CyberScrambleText } from "@/components/CyberTransition";
 import { GoalsPanel } from "@/components/GoalsPanel";
 import { InkBrushDivider } from "@/components/InkPrimitives";
 import { say } from "@/lib/client/api";
@@ -131,7 +132,9 @@ export default function Week({ data }: { data: AppData }) {
 
               <div className="min-w-0 flex-1">
                 <p className="font-mono text-[11px] uppercase tracking-widest text-[#FF1E2D]">WEEKLY SCORE</p>
-                <h2 className="font-hud text-2xl font-black uppercase tracking-wider text-[#F8F8FA]">Habit Score</h2>
+                <h2 className="cyber-title text-3xl text-[#F8F8FA]">
+                  <CyberScrambleText text="HABIT SCORE" />
+                </h2>
                 <InkBrushDivider className="mt-1.5 h-2 w-40" />
                 <p className="mt-2 text-xs text-[#A2A2B2]">
                   Rates the week, never the person. Uses full logged days (treat days excluded from food parts).

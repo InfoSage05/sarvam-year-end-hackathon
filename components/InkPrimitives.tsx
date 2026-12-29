@@ -54,8 +54,8 @@ export function DrippingSkyline({ className = "w-full h-24" }: { className?: str
     <svg viewBox="0 0 800 140" preserveAspectRatio="none" className={className} aria-hidden="true">
       <defs>
         <linearGradient id="mmSkyRed" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FF1E2D" stopOpacity="0.88" />
-          <stop offset="68%" stopColor="#B9101C" stopOpacity="0.65" />
+          <stop offset="0%" stopColor="#FF1E2D" stopOpacity="0.9" />
+          <stop offset="68%" stopColor="#B9101C" stopOpacity="0.62" />
           <stop offset="100%" stopColor="#070709" stopOpacity="0" />
         </linearGradient>
       </defs>
@@ -68,11 +68,17 @@ export function DrippingSkyline({ className = "w-full h-24" }: { className?: str
         d="M0 140 L0 86 L34 86 L34 52 L68 52 L68 94 L94 94 L94 34 L148 34 L148 92 L176 92 L176 64 L224 64 L224 22 L280 22 L280 76 L316 76 L316 48 L368 48 L368 88 L412 88 L412 38 L470 38 L470 84 L512 84 L512 26 L568 26 L568 74 L610 74 L610 46 L666 46 L666 90 L706 90 L706 32 L762 32 L762 82 L800 82 L800 140 Z"
         fill="#070709"
       />
-      {/* Dripping ink vertical accents */}
-      <rect x="116" y="42" width="4" height="58" fill="#FF1E2D" opacity="0.5" />
-      <rect x="252" y="30" width="5" height="64" fill="#FF1E2D" opacity="0.4" />
-      <rect x="536" y="34" width="4" height="56" fill="#FF1E2D" opacity="0.45" />
-      <rect x="734" y="40" width="4" height="52" fill="#F8F8FA" opacity="0.35" />
+      {/* Animated pulsing neon cyberpunk building windows */}
+      <g className="mm-skyline-glow">
+        <rect x="116" y="42" width="4" height="58" fill="#FF1E2D" opacity="0.65" />
+        <rect x="132" y="54" width="6" height="4" fill="#F8F8FA" opacity="0.7" />
+        <rect x="252" y="30" width="5" height="64" fill="#FF1E2D" opacity="0.55" />
+        <rect x="236" y="46" width="8" height="4" fill="#FF1E2D" opacity="0.75" />
+        <rect x="434" y="50" width="12" height="4" fill="#F8F8FA" opacity="0.55" />
+        <rect x="536" y="34" width="4" height="56" fill="#FF1E2D" opacity="0.65" />
+        <rect x="548" y="48" width="10" height="4" fill="#F8F8FA" opacity="0.65" />
+        <rect x="734" y="40" width="4" height="52" fill="#F8F8FA" opacity="0.5" />
+      </g>
     </svg>
   );
 }

@@ -5,7 +5,9 @@ import { ALLERGENS, type Profile as ProfileType } from "@/lib/types";
 import { computeProgression } from "@/lib/engine/progression";
 import { setKv } from "@/lib/db";
 import type { AppData } from "./App";
+import { CyberScrambleText } from "./CyberTransition";
 import { DrippingSkyline } from "./InkPrimitives";
+import { WebCoach } from "./WebCoach";
 import {
   AVATARS,
   AnimeAvatar,
@@ -114,47 +116,61 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* LEFT / MAIN COLUMN — Matiks Profile Card + Achievements + 4-Card Ratings */}
         <div className="min-w-0 space-y-4">
-          <section className="ink-panel overflow-hidden p-0">
-            {/* Red / Black / White Cyberpunk Dripping Skyline Banner */}
-            <div className="relative h-28 w-full overflow-hidden bg-[#070709] sm:h-32">
+          <section className="ink-panel overflow-hidden !p-0">
+            {/* Red / Black / White Cyberpunk Dripping Skyline Banner with Animated Swinging Spidey */}
+            <div className="relative h-32 w-full overflow-hidden border-b border-[#24242F] bg-[#070709] sm:h-36">
               <DrippingSkyline className="h-full w-full" />
-              <div className="absolute bottom-3 right-3 rounded-md border border-white/15 bg-black/45 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wider text-[var(--mm-lime)] backdrop-blur-sm">
+              <div className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded border border-[#FF1E2D]/50 bg-[#070709]/80 px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-[#FF1E2D] backdrop-blur-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#FF1E2D] mm-pulse-dot" />
                 {prog.rank.tier}-RANK · {prog.rank.title.toUpperCase()}
               </div>
+              <WebCoach
+                variant="swing"
+                size={76}
+                className="absolute right-4 top-0 z-10 sm:right-6"
+              />
             </div>
 
             {/* Avatar + Identity + Quick Chips */}
-            <div className="px-4 pb-5 pt-0 sm:px-5">
-              <div className="-mt-11 flex items-end justify-between gap-3">
-                <div className="rounded-full border-4 border-[var(--mm-bg-surface)] bg-[var(--mm-bg-void)] shadow-xl">
-                  <AnimeAvatar avatarId={current.avatarId} size={82} />
+            <div className="px-4 pb-5 pt-0 sm:px-6">
+              <div className="relative z-20 -mt-10 flex items-end justify-between gap-3">
+                <div className="relative flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-full border-4 border-[#0E0E14] bg-[#070709] shadow-[0_0_24px_rgba(255,30,45,0.45)]">
+                  <AnimeAvatar avatarId={current.avatarId} size={78} />
+                  <span
+                    className="pointer-events-none absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#0E0E14] bg-[#FF1E2D] text-[#070709] shadow-md"
+                    title="Active Streak"
+                  >
+                    <IconFlame size={14} className="mm-flame-pulse" />
+                  </span>
                 </div>
                 <button
                   onClick={() => go("settings")}
-                  className="btn-ghost min-h-11 px-3 py-1.5 text-xs uppercase tracking-wider"
+                  className="btn-ghost mb-1 min-h-10 shrink-0 px-3.5 py-1.5 text-xs uppercase tracking-wider"
                 >
                   App Settings
                 </button>
               </div>
 
-              <div className="mt-3">
-                <h2 className="font-hud text-2xl font-bold tracking-wide text-white">{displayName}</h2>
-                <p className="font-mono text-xs tracking-widest text-[var(--mm-text-muted)]">@{handle}</p>
+              <div className="mt-3.5">
+                <h2 className="cyber-title text-2xl text-white sm:text-3xl">
+                  <CyberScrambleText text={displayName} />
+                </h2>
+                <p className="mt-0.5 font-mono text-xs tracking-widest text-[var(--mm-text-muted)]">@{handle}</p>
               </div>
 
               {/* Quick Counter Strip */}
-              <div className="mt-3 flex flex-wrap items-center gap-5 text-sm">
-                <div>
+              <div className="mt-3.5 grid grid-cols-3 gap-2 text-sm sm:flex sm:flex-wrap sm:items-center sm:gap-5">
+                <div className="rounded-lg border border-[#24242F] bg-[#070709]/80 px-2.5 py-1.5 sm:border-0 sm:bg-transparent sm:p-0">
                   <span className="font-mono text-base font-bold text-white">{prog.activeDays}</span>
-                  <span className="ml-1.5 text-xs text-[var(--mm-text-secondary)]">Active Days</span>
+                  <span className="ml-1.5 text-[11px] text-[var(--mm-text-secondary)] sm:text-xs">Active Days</span>
                 </div>
-                <div>
+                <div className="rounded-lg border border-[#24242F] bg-[#070709]/80 px-2.5 py-1.5 sm:border-0 sm:bg-transparent sm:p-0">
                   <span className="font-mono text-base font-bold text-white">{prog.totalMeals}</span>
-                  <span className="ml-1.5 text-xs text-[var(--mm-text-secondary)]">Meals Logged</span>
+                  <span className="ml-1.5 text-[11px] text-[var(--mm-text-secondary)] sm:text-xs">Meals Logged</span>
                 </div>
-                <div>
+                <div className="rounded-lg border border-[#24242F] bg-[#070709]/80 px-2.5 py-1.5 sm:border-0 sm:bg-transparent sm:p-0">
                   <span className="font-mono text-base font-bold text-white">{prog.totalSessions}</span>
-                  <span className="ml-1.5 text-xs text-[var(--mm-text-secondary)]">Gym Sessions</span>
+                  <span className="ml-1.5 text-[11px] text-[var(--mm-text-secondary)] sm:text-xs">Gym Sessions</span>
                 </div>
               </div>
 
@@ -416,7 +432,7 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <IconTrophy size={16} />
+                        <IconTrophy size={16} className={a.unlocked ? "mm-icon-bob" : ""} />
                         {a.unlocked && <IconCheck size={14} />}
                       </div>
                       <p className="mt-2 font-hud text-xs font-bold uppercase tracking-wide text-white">{a.title}</p>
@@ -509,8 +525,11 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
                 <span className="font-mono text-[var(--mm-cyan)]">SEASON 1</span>
               </div>
 
-              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full mm-rank-aura">
-                <RankEmblem tier={prog.rank.tier} size={84} />
+              <div className="relative mx-auto flex h-28 w-28 items-center justify-center">
+                <div className="mm-orbit-spin pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-[#FF1E2D]/55" />
+                <div className="flex h-24 w-24 items-center justify-center rounded-full mm-rank-aura mm-icon-float">
+                  <RankEmblem tier={prog.rank.tier} size={84} />
+                </div>
               </div>
 
               <div>
@@ -555,7 +574,7 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
               <div className="rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/80 p-3">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-2xl font-bold text-white">{prog.currentRhythm}</span>
-                  <IconFlame size={20} className="text-[var(--mm-lime)]" />
+                  <IconFlame size={20} className="mm-flame-pulse text-[var(--mm-lime)]" />
                 </div>
                 <p className="mt-1 font-hud text-[11px] uppercase tracking-wider text-[var(--mm-text-secondary)]">
                   Current Rhythm
@@ -565,7 +584,7 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
               <div className="rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/80 p-3">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-2xl font-bold text-[var(--mm-violet)]">{prog.shieldsRemaining}/2</span>
-                  <IconShield size={20} className="text-[var(--mm-violet)]" />
+                  <IconShield size={20} className="mm-icon-float text-[var(--mm-violet)]" />
                 </div>
                 <p className="mt-1 font-hud text-[11px] uppercase tracking-wider text-[var(--mm-text-secondary)]">
                   Grace Shields
@@ -575,7 +594,7 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
               <div className="rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/80 p-3">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-2xl font-bold text-[var(--mm-lime)]">{prog.totalXp}</span>
-                  <IconBolt size={20} className="text-[var(--mm-lime)]" />
+                  <IconBolt size={20} className="mm-icon-zap text-[var(--mm-lime)]" />
                 </div>
                 <p className="mt-1 font-hud text-[11px] uppercase tracking-wider text-[var(--mm-text-secondary)]">
                   Total XP

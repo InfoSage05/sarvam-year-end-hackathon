@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { CyberScrambleText } from "@/components/CyberTransition";
 import { InkBrushDivider, InkUnderline } from "@/components/InkPrimitives";
 import { niceDate } from "@/lib/client/format";
 import {
@@ -148,8 +149,8 @@ export default function Money({
             <p className="font-hud text-[11px] uppercase tracking-[0.18em] text-[#FF1E2D]">
               UPI FOOD LINK // PHONEPE &amp; GPAY
             </p>
-            <h3 className="font-hud text-lg font-black uppercase tracking-wider text-[#F8F8FA]">
-              Auto-Prompt Bill After Food Payment
+            <h3 className="cyber-title text-xl text-[#F8F8FA]">
+              <CyberScrambleText text="AUTO-PROMPT BILL AFTER FOOD PAYMENT" />
             </h3>
             <InkUnderline className="mt-1 h-2 w-32" />
           </div>

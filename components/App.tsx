@@ -44,6 +44,8 @@ import Profile from "./Profile";
 import Scan from "./Scan";
 import Settings from "./Settings";
 import Today from "./Today";
+import { CyberBackdrop } from "./CyberBackdrop";
+import { CyberScrambleText, TabWebStrikeOverlay } from "./CyberTransition";
 import { UpiBillModal } from "./UpiBillModal";
 import { WebCoach } from "./WebCoach";
 import Week from "./Week";
@@ -67,6 +69,7 @@ export default function App() {
   const [pendingUpi, setPendingUpi] = useState<PendingUpiPayment | null>(null);
   const [toast, setToast] = useState<string>("");
   const [coachSpeaking, setCoachSpeaking] = useState(false);
+  const [motionBg, setMotionBg] = useState(true);
   const notifiedIds = useRef<Set<string>>(new Set());
 
   const state = useLiveQuery(async () => ({
@@ -309,13 +312,13 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-[100dvh] w-full overflow-x-clip bg-[#070709] ink-halftone">
+    <div className="relative min-h-[100dvh] w-full overflow-x-clip bg-[#070709]">
+      <CyberBackdrop enabled={motionBg} />
+      <TabWebStrikeOverlay triggerKey={view} />
       {/* DESKTOP LEFT SIDEBAR */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r-2 border-[#24242F] bg-[#040406]/95 px-3.5 py-5 backdrop-blur-md md:flex">
         <button onClick={() => setView("today")} className="flex items-center gap-2.5 px-2 text-left">
-          <div className="flex h-9 w-9 items-center justify-center rounded border border-[#FF1E2D] bg-[#FF1E2D]/15 text-[#FF1E2D] shadow-[2px_2px_0_#F8F8FA]">
-            <IconBolt size={20} />
-          </div>
+          <WebCoach variant="badge" size={38} className="mm-icon-float" />
           <div>
             <span className="font-hud text-xl font-black uppercase tracking-wider text-[#F8F8FA]">
               MESS<span className="text-[#FF1E2D]">MACRO</span>
@@ -339,7 +342,7 @@ export default function App() {
                     : "border-transparent text-[#A2A2B2] hover:border-[#24242F] hover:bg-[#111116] hover:text-[#F8F8FA]"
                 }`}
               >
-                <Icon size={18} className={active ? "text-[#FF1E2D]" : ""} />
+                <Icon size={18} className={active ? "mm-icon-bob text-[#FF1E2D]" : ""} />
                 <span>{label}</span>
               </button>
             );
@@ -377,7 +380,7 @@ export default function App() {
       </aside>
 
       {/* MAIN CONTENT AREA */}
-      <div className="md:pl-60">
+      <div className="relative z-10 md:pl-60">
         {/* TOP HUD BAR */}
         <header className="sticky top-0 z-20 border-b-2 border-[#24242F] bg-[#070709]/92 px-3.5 py-2.5 backdrop-blur-md sm:px-6">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-2">
@@ -393,9 +396,16 @@ export default function App() {
             </div>
 
             <div className="hidden items-center gap-2.5 md:flex">
-              <span className="font-hud text-sm font-black uppercase tracking-widest text-[#F8F8FA]">
-                {view === "scan" ? "Menu Scan" : view === "order" ? "Order Scan" : view}
+              <span className="cyber-title text-base text-[#F8F8FA]">
+                <CyberScrambleText text={view === "scan" ? "MENU SCAN" : view === "order" ? "ORDER SCAN" : view.toUpperCase()} />
               </span>
+              <button
+                type="button"
+                onClick={() => setMotionBg((v) => !v)}
+                className="rounded border border-[#353545] bg-[#111116] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#A2A2B2] hover:border-[#FF1E2D] hover:text-[#F8F8FA]"
+              >
+                FX: {motionBg ? "ON" : "OFF"}
+              </button>
               {data.sample && (
                 <span className="ink-badge">
                   <span>{t.sample}</span>
@@ -418,7 +428,7 @@ export default function App() {
                 title="Total XP & Rank"
                 className="mm-tap hidden min-h-9 items-center gap-1 rounded border border-[#353545] bg-[#111116] px-2.5 py-1 font-mono text-xs font-bold text-[#F8F8FA] sm:flex"
               >
-                <IconBolt size={13} className="text-[#FF1E2D]" />
+                <IconBolt size={13} className="mm-icon-zap text-[#FF1E2D]" />
                 <span>{prog.totalXp} XP</span>
               </button>
 

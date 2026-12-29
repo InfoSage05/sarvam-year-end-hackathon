@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { CyberScrambleText } from "@/components/CyberTransition";
 import { InkBrushDivider, TornInkBanner } from "@/components/InkPrimitives";
 import { WebCoach } from "@/components/WebCoach";
 import { subscribeCoachSpeaking } from "@/lib/client/api";
@@ -107,8 +108,8 @@ export function Chat({
             <p className="font-hud text-[11px] uppercase tracking-[0.18em] text-[#FF1E2D]">
               SARVAM-105B // GYM TRAINER &amp; FRIEND
             </p>
-            <h1 className="font-hud text-2xl font-black uppercase tracking-wider text-[#F8F8FA]">
-              Web-Coach Chat
+            <h1 className="cyber-title text-3xl text-[#F8F8FA]">
+              <CyberScrambleText text="WEB-COACH CHAT" />
             </h1>
             <div className="mt-2">
               <WebCoach
