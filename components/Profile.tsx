@@ -5,6 +5,7 @@ import { ALLERGENS, type Profile as ProfileType } from "@/lib/types";
 import { computeProgression } from "@/lib/engine/progression";
 import { setKv } from "@/lib/db";
 import type { AppData } from "./App";
+import { DrippingSkyline } from "./InkPrimitives";
 import {
   AVATARS,
   AnimeAvatar,
@@ -113,11 +114,10 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* LEFT / MAIN COLUMN — Matiks Profile Card + Achievements + 4-Card Ratings */}
         <div className="min-w-0 space-y-4">
-          <section className="hud-card overflow-hidden p-0">
-            {/* Cyber-Magenta × Obsidian Banner */}
-            <div className="hud-scanlines relative h-28 w-full overflow-hidden bg-gradient-to-r from-[#280D2B] via-[#8E1C6B] to-[#112336] sm:h-32">
-              <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-[var(--mm-magenta)]/30 blur-2xl" />
-              <div className="absolute left-1/3 top-4 h-28 w-28 rounded-full bg-[var(--mm-cyan)]/20 blur-2xl" />
+          <section className="ink-panel overflow-hidden p-0">
+            {/* Red / Black / White Cyberpunk Dripping Skyline Banner */}
+            <div className="relative h-28 w-full overflow-hidden bg-[#070709] sm:h-32">
+              <DrippingSkyline className="h-full w-full" />
               <div className="absolute bottom-3 right-3 rounded-md border border-white/15 bg-black/45 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wider text-[var(--mm-lime)] backdrop-blur-sm">
                 {prog.rank.tier}-RANK · {prog.rank.title.toUpperCase()}
               </div>

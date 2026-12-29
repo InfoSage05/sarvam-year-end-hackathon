@@ -11,18 +11,62 @@ export async function call<T>(url: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
+type SpeakingListener = (speaking: boolean) => void;
+const speakingListeners = new Set<SpeakingListener>();
+let activeSpeechCount = 0;
+
+function emitSpeaking(delta: number) {
+  activeSpeechCount = Math.max(0, activeSpeechCount + delta);
+  const speaking = activeSpeechCount > 0;
+  for (const fn of speakingListeners) fn(speaking);
+}
+
+export function isCoachSpeaking(): boolean {
+  return activeSpeechCount > 0;
+}
+
+export function subscribeCoachSpeaking(listener: SpeakingListener): () => void {
+  speakingListeners.add(listener);
+  listener(activeSpeechCount > 0);
+  return () => {
+    speakingListeners.delete(listener);
+  };
+}
+
 const audioCache = new Map<string, string>();
-/** The same sentence is not paid for two times. */
+/** The same sentence is not paid for two times. Syncs playback with the WebCoach animation. */
 export async function say(sentence: Sentence, lang: Lang, sample?: boolean) {
   const body = JSON.stringify({ sentence, lang });
   let url = audioCache.get(body);
   if (!url) {
-    const res = await fetch("/api/speak", { method: "POST", headers: { "content-type": "application/json", ...sampleHeaders(sample) }, body });
+    const res = await fetch("/api/speak", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...sampleHeaders(sample) },
+      body,
+    });
     if (!res.ok) return;
     url = URL.createObjectURL(await res.blob());
     audioCache.set(body, url);
   }
-  await new Audio(url).play().catch(() => {});
+
+  const audio = new Audio(url);
+  let ended = false;
+  const finish = () => {
+    if (ended) return;
+    ended = true;
+    emitSpeaking(-1);
+  };
+
+  audio.addEventListener("ended", finish, { once: true });
+  audio.addEventListener("error", finish, { once: true });
+  audio.addEventListener("pause", finish, { once: true });
+
+  emitSpeaking(1);
+  try {
+    await audio.play();
+  } catch {
+    finish();
+  }
 }
 
 /** Smaller than 2 MB, JPEG, with the given part of the top and bottom removed. */

@@ -396,6 +396,69 @@ body {
   transform: scale(0.96);
 }
 
+/* Web-Coach Live Character Animations (Duolingo-style voice sync) */
+@keyframes mm-web-drop {
+  0%   { transform: translateY(-90px); opacity: 0; }
+  65%  { transform: translateY(8px); opacity: 1; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.mm-web-drop {
+  animation: mm-web-drop 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mm-web-swing {
+  0%, 100% { transform: rotate(-4.5deg); }
+  50%      { transform: rotate(4.5deg); }
+}
+.mm-web-swing {
+  animation: mm-web-swing 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes mm-coach-peek {
+  0%   { transform: translateX(-28px) rotate(-6deg); opacity: 0; }
+  100% { transform: translateX(0) rotate(0deg); opacity: 1; }
+}
+.mm-coach-peek {
+  animation: mm-coach-peek 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mm-lens-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96%           { transform: scaleY(0.15); }
+}
+.mm-lens-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mm-lens-blink 4.2s ease-in-out infinite;
+}
+
+@keyframes mm-sense-zap {
+  0%, 100% { opacity: 0.35; transform: scale(0.95); }
+  50%      { opacity: 1; transform: scale(1.08); }
+}
+.mm-sense-zap {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mm-sense-zap 650ms ease-in-out infinite;
+}
+
+@keyframes mm-talk-bob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50%      { transform: translateY(5px) rotate(3deg); }
+}
+.mm-talk-bob {
+  animation: mm-talk-bob 420ms ease-in-out infinite;
+}
+
+@keyframes mm-eq-bar {
+  0%, 100% { height: 4px; }
+  50%      { height: 16px; }
+}
+.mm-eq-bar {
+  animation: mm-eq-bar 520ms ease-in-out infinite;
+}
+
 /* Safe-area bottom padding for Android gesture bar / iOS home indicator */
 .pb-safe {
   padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
@@ -409,7 +472,14 @@ body {
   .mm-xp-bar-fill::after,
   .mm-mic-ring::before,
   .mm-rank-aura,
-  .mm-pulse-dot {
+  .mm-pulse-dot,
+  .mm-web-drop,
+  .mm-web-swing,
+  .mm-coach-peek,
+  .mm-lens-blink,
+  .mm-sense-zap,
+  .mm-talk-bob,
+  .mm-eq-bar {
     animation: none !important;
   }
 }

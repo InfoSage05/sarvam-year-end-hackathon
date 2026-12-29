@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { DISH, TABLE } from "@/data";
 import { DEFAULT_SETTINGS } from "@/data/sample";
+import { subscribeCoachSpeaking } from "@/lib/client/api";
 import { getRememberedUser, logoutUser } from "@/lib/client/auth";
 import { dispatchLocalNotification } from "@/lib/client/notifications";
 import { ensureSessions, syncPush } from "@/lib/client/reminders";
@@ -44,6 +45,7 @@ import Scan from "./Scan";
 import Settings from "./Settings";
 import Today from "./Today";
 import { UpiBillModal } from "./UpiBillModal";
+import { WebCoach } from "./WebCoach";
 import Week from "./Week";
 
 export type AppData = Omit<Partial<Kv>, "settings"> & {
@@ -64,6 +66,7 @@ export default function App() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [pendingUpi, setPendingUpi] = useState<PendingUpiPayment | null>(null);
   const [toast, setToast] = useState<string>("");
+  const [coachSpeaking, setCoachSpeaking] = useState(false);
   const notifiedIds = useRef<Set<string>>(new Set());
 
   const state = useLiveQuery(async () => ({
@@ -93,8 +96,12 @@ export default function App() {
         }
       }
     };
+    const unsubSpeech = subscribeCoachSpeaking(setCoachSpeaking);
     document.addEventListener("visibilitychange", onReturn);
-    return () => document.removeEventListener("visibilitychange", onReturn);
+    return () => {
+      unsubSpeech();
+      document.removeEventListener("visibilitychange", onReturn);
+    };
   }, []);
 
   const lang = state?.kv.settings?.lang ?? "en";
@@ -576,6 +583,18 @@ export default function App() {
           onOpenScan={() => setView("order")}
           onClose={() => setPendingUpi(null)}
         />
+      )}
+
+      {/* GLOBAL LIVE AUDIO-SYNCED WEB-COACH OVERLAY (when Sarvam TTS plays outside Mic drawer) */}
+      {coachSpeaking && !micOpen && (
+        <div
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 top-14 z-40 flex justify-center px-4"
+        >
+          <div className="rounded-b-lg border-x-2 border-b-2 border-[#FF1E2D] bg-[#070709]/95 px-5 pb-3 pt-0 shadow-[4px_4px_0_#000000] backdrop-blur-md">
+            <WebCoach state="speaking" variant="hang" size={118} caption="Web-Coach speaking..." />
+          </div>
+        </div>
       )}
 
       {/* VOICE COMMAND HUD DRAWER */}

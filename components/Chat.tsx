@@ -1,13 +1,15 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { InkBrushDivider, TornInkBanner } from "@/components/InkPrimitives";
+import { WebCoach } from "@/components/WebCoach";
+import { subscribeCoachSpeaking } from "@/lib/client/api";
 import type { ChatMessage, Lang } from "@/lib/types";
 
 const STARTERS = [
   "How do I link PhonePe or GPay bills?",
   "How can I hit my protein target cheaply in hostel?",
-  "How do weekly and monthly goal alerts work?",
   "Give me a quick 20-minute room workout.",
+  "Coach, hype me up before leg day!",
 ];
 
 export function Chat({
@@ -28,14 +30,17 @@ export function Chat({
       id: "welcome",
       role: "assistant",
       content:
-        "I am MessMacro AI powered by Sarvam-105B. Ask me for app help, hostel nutrition tips, budget planning, or a normal chat.",
+        "Hey champ! I am your MessMacro gym trainer and hostel buddy powered by Sarvam-105B. Ask me about meals, workouts, PhonePe/GPay bills, or just talk.",
       createdAt: Date.now(),
       source: "sarvam",
     },
   ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => subscribeCoachSpeaking(setSpeaking), []);
 
   async function sendText(raw: string) {
     const text = raw.trim();
@@ -97,16 +102,24 @@ export function Chat({
   return (
     <div className="space-y-4 mm-system-enter">
       <TornInkBanner>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
             <p className="font-hud text-[11px] uppercase tracking-[0.18em] text-[#FF1E2D]">
-              SARVAM-105B // NEURAL SUPPORT LINK
+              SARVAM-105B // GYM TRAINER &amp; FRIEND
             </p>
             <h1 className="font-hud text-2xl font-black uppercase tracking-wider text-[#F8F8FA]">
-              AI Support &amp; Chat
+              Web-Coach Chat
             </h1>
+            <div className="mt-2">
+              <WebCoach
+                variant="peek"
+                size={96}
+                state={busy ? "thinking" : speaking ? "speaking" : "idle"}
+                caption={busy ? "Coach is thinking..." : speaking ? "Speaking live..." : "Ready to train — ask anything!"}
+              />
+            </div>
           </div>
-          <span className="ink-badge">
+          <span className="ink-badge self-start">
             <span>RANK {context.rank} • ₹{Math.round(context.safeToday)} SAFE</span>
           </span>
         </div>
@@ -127,15 +140,16 @@ export function Chat({
         ))}
       </div>
 
-      <section className="ink-panel flex h-[52vh] min-h-[320px] flex-col p-0">
+      <section className="ink-panel flex h-[50vh] min-h-[300px] flex-col p-0">
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           {messages.map((m) => (
             <div
               key={m.id}
-              className={`flex ${m.role === "user" ? "justify-end" : "justify-start"} mm-ink-slide`}
+              className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : "justify-start"} mm-ink-slide`}
             >
+              {m.role === "assistant" && <WebCoach variant="badge" size={34} state={speaking ? "speaking" : "idle"} />}
               <div
-                className={`max-w-[85%] rounded px-3.5 py-2.5 text-sm leading-relaxed ${
+                className={`max-w-[82%] rounded px-3.5 py-2.5 text-sm leading-relaxed ${
                   m.role === "user"
                     ? "border border-[#FF1E2D] bg-[#B9101C] text-[#F8F8FA] shadow-[3px_3px_0_#000000]"
                     : "border border-[#24242F] bg-[#0A0A0E] text-[#F8F8FA] shadow-[3px_3px_0_#000000]"
@@ -145,19 +159,20 @@ export function Chat({
                 {m.role === "assistant" && m.source && (
                   <p className="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-[#A2A2B2]">
                     {m.source === "sarvam"
-                      ? "Sarvam-105B"
+                      ? "Web-Coach · Sarvam-105B"
                       : m.source === "safety"
                         ? "Safety Shield"
-                        : "Offline Helper"}
+                        : "Offline Coach"}
                   </p>
                 )}
               </div>
             </div>
           ))}
           {busy && (
-            <div className="flex justify-start">
+            <div className="flex items-center gap-2">
+              <WebCoach variant="badge" size={34} state="thinking" />
               <div className="rounded border border-[#FF1E2D]/50 bg-[#0A0A0E] px-3.5 py-2 text-xs font-mono text-[#FF1E2D]">
-                Thinking via Sarvam-105B...
+                Coach is typing via Sarvam-105B...
               </div>
             </div>
           )}
@@ -174,7 +189,7 @@ export function Chat({
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about MessMacro, hostel meals, UPI bills, or chat..."
+            placeholder="Talk to your Web-Coach about gym, meals, bills, or life..."
             className="hud-field text-sm"
             disabled={busy}
           />

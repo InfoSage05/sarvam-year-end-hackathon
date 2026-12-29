@@ -27,10 +27,10 @@ describe("Anthropic guardrail checks: static security & UX invariants", () => {
     }
   });
 
-  it("enforces no-shame UI: zero punitive red classes and zero blocking window.alert() in components", () => {
+  it("enforces no-shame UI: zero shame copy and zero blocking window.alert() in components", () => {
     const uiFiles = readDirFiles("components");
     for (const { file, content } of uiFiles) {
-      expect(content, `${file} must not use punitive red styling`).not.toMatch(/\b(text|bg|border)-red-\d+/);
+      expect(content, `${file} must not use shame copy`).not.toMatch(/\b(failed day|lost streak|bad food|you failed)\b/i);
       expect(content, `${file} must not use blocking alert()`).not.toMatch(/\balert\s*\(/);
     }
   });

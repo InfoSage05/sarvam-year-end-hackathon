@@ -75,7 +75,7 @@ export function evaluateGoals(input: {
   profile?: Profile;
 }): GoalProgress {
   const { today, goals, meals, sessions, expenses, profile } = input;
-  const targetProtein = profile ? targets(profile).protein * 0.75 : 60;
+  const targetProtein = (profile ? targets(profile)?.protein : null) ? (targets(profile!)!.protein * 0.75) : 60;
 
   // Rolling 7-day window ending on `today`
   const weekStart = addDays(today, -6);
@@ -147,7 +147,8 @@ export function buildTargetNotifications(input: {
     const todayMeals = meals.filter((m) => m.date === today && !m.skipped);
     const eaten = todayMeals.reduce((acc, m) => add(acc, sumItems(m.items, DISH, TABLE)), zero());
     const eatenProtein = Math.round(mid(eaten.protein));
-    const proteinTarget = profile ? Math.round(targets(profile).protein) : 80;
+    const t = profile ? targets(profile) : null;
+    const proteinTarget = t ? Math.round(t.protein) : 80;
 
     if (hour >= 18 && eatenProtein < Math.round(proteinTarget * 0.65)) {
       const gap = Math.max(0, proteinTarget - eatenProtein);
