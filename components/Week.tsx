@@ -1,6 +1,10 @@
 "use client";
+import { GoalsPanel } from "@/components/GoalsPanel";
+import { InkBrushDivider } from "@/components/InkPrimitives";
 import { say } from "@/lib/client/api";
 import { daySummary, weekHabit } from "@/lib/client/state";
+import { setKv } from "@/lib/db";
+import { sanitizeGoals } from "@/lib/engine/goals";
 import { mid } from "@/lib/engine/nutrition";
 import type { AppData } from "./App";
 import { IconVolume } from "./Icons";
@@ -12,6 +16,7 @@ export default function Week({ data }: { data: AppData }) {
   const h = weekHabit(today, data);
   const s = daySummary(today, data);
   const burn = profile?.condition ? 0 : s.burn;
+  const goals = sanitizeGoals(data.goals, settings);
 
   const scorePct = h.score ?? 0;
   const radius = 48;
@@ -20,15 +25,28 @@ export default function Week({ data }: { data: AppData }) {
 
   return (
     <div className="mm-system-enter space-y-4">
+      {/* Weekly & Monthly Goals Command Panel */}
+      <GoalsPanel
+        today={today}
+        goals={goals}
+        meals={data.meals}
+        sessions={data.sessions}
+        expenses={data.expenses}
+        profile={profile}
+        onSaveGoals={async (next) => {
+          await setKv("goals", sanitizeGoals(next, settings));
+        }}
+      />
+
       {/* Night / Day Summary Card with Bulbul TTS */}
-      <section className="hud-card space-y-3">
+      <section className="ink-panel space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--mm-cyan)]">TELEMETRY // TODAY</p>
-            <h2 className="font-hud text-xl font-bold uppercase tracking-wide text-white">{t.summary}</h2>
+            <p className="font-mono text-[11px] uppercase tracking-widest text-[#FF1E2D]">TELEMETRY // TODAY</p>
+            <h2 className="font-hud text-xl font-black uppercase tracking-wider text-[#F8F8FA]">{t.summary}</h2>
           </div>
           <button
-            className="btn-outline-lime min-h-11 px-3.5 text-xs"
+            className="btn-outline-crimson min-h-10 px-3.5 text-xs"
             onClick={() =>
               say(
                 {
@@ -50,25 +68,29 @@ export default function Week({ data }: { data: AppData }) {
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <div className="rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/75 p-3">
-            <p className="font-hud text-[10px] uppercase tracking-wider text-[var(--mm-text-muted)]">{t.calories}</p>
-            <p className="mt-0.5 font-mono text-base font-bold text-[var(--mm-cyan)]">{t.approx} {Math.round(mid(s.eaten.kcal))}</p>
-            {!profile?.condition && <p className="text-[11px] text-[var(--mm-text-secondary)]">burned ~{burn}</p>}
+          <div className="rounded border border-[#24242F] bg-[#070709] p-3">
+            <p className="font-hud text-[10px] uppercase tracking-wider text-[#767687]">{t.calories}</p>
+            <p className="mt-0.5 font-mono text-base font-bold text-[#F8F8FA]">
+              {t.approx} {Math.round(mid(s.eaten.kcal))}
+            </p>
+            {!profile?.condition && <p className="text-[11px] text-[#A2A2B2]">burned ~{burn}</p>}
           </div>
-          <div className="rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/75 p-3">
-            <p className="font-hud text-[10px] uppercase tracking-wider text-[var(--mm-text-muted)]">{t.protein}</p>
-            <p className="mt-0.5 font-mono text-base font-bold text-[var(--mm-lime)]">{t.approx} {Math.round(mid(s.eaten.protein))} g</p>
-            {s.targets && <p className="text-[11px] text-[var(--mm-text-secondary)]">target {s.targets.protein} g</p>}
+          <div className="rounded border border-[#24242F] bg-[#070709] p-3">
+            <p className="font-hud text-[10px] uppercase tracking-wider text-[#767687]">{t.protein}</p>
+            <p className="mt-0.5 font-mono text-base font-bold text-[#FF1E2D]">
+              {t.approx} {Math.round(mid(s.eaten.protein))} g
+            </p>
+            {s.targets && <p className="text-[11px] text-[#A2A2B2]">target {s.targets.protein} g</p>}
           </div>
-          <div className="rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/75 p-3">
-            <p className="font-hud text-[10px] uppercase tracking-wider text-[var(--mm-text-muted)]">GYM</p>
-            <p className="mt-0.5 font-mono text-base font-bold text-[var(--mm-magenta)]">{s.minutes} min</p>
-            <p className="text-[11px] text-[var(--mm-text-secondary)]">today</p>
+          <div className="rounded border border-[#24242F] bg-[#070709] p-3">
+            <p className="font-hud text-[10px] uppercase tracking-wider text-[#767687]">GYM</p>
+            <p className="mt-0.5 font-mono text-base font-bold text-[#F8F8FA]">{s.minutes} min</p>
+            <p className="text-[11px] text-[#A2A2B2]">today</p>
           </div>
-          <div className="rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/75 p-3">
-            <p className="font-hud text-[10px] uppercase tracking-wider text-[var(--mm-text-muted)]">{t.spent}</p>
-            <p className="mt-0.5 font-mono text-base font-bold text-[var(--mm-amber)]">₹{s.money.spentToday}</p>
-            <p className="text-[11px] text-[var(--mm-text-secondary)]">today</p>
+          <div className="rounded border border-[#24242F] bg-[#070709] p-3">
+            <p className="font-hud text-[10px] uppercase tracking-wider text-[#767687]">{t.spent}</p>
+            <p className="mt-0.5 font-mono text-base font-bold text-[#FF1E2D]">₹{s.money.spentToday}</p>
+            <p className="text-[11px] text-[#A2A2B2]">today</p>
           </div>
         </div>
       </section>
@@ -80,7 +102,7 @@ export default function Week({ data }: { data: AppData }) {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="relative flex h-32 w-32 shrink-0 items-center justify-center">
                 <svg width="128" height="128" viewBox="0 0 120 120" className="-rotate-90">
-                  <circle cx="60" cy="60" r={radius} fill="#0B0E14" stroke="#232A38" strokeWidth="9" />
+                  <circle cx="60" cy="60" r={radius} fill="#070709" stroke="#24242F" strokeWidth="9" />
                   <circle
                     cx="60"
                     cy="60"
@@ -95,28 +117,30 @@ export default function Week({ data }: { data: AppData }) {
                   />
                   <defs>
                     <linearGradient id="habitGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#E838A5" />
-                      <stop offset="100%" stopColor="#B8F229" />
+                      <stop offset="0%" stopColor="#B9101C" />
+                      <stop offset="65%" stopColor="#FF1E2D" />
+                      <stop offset="100%" stopColor="#F8F8FA" />
                     </linearGradient>
                   </defs>
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="font-mono text-3xl font-bold text-white">{h.score === null ? "—" : h.score}</span>
-                  <span className="font-hud text-[10px] uppercase tracking-wider text-[var(--mm-text-secondary)]">of 100</span>
+                  <span className="font-mono text-3xl font-black text-[#F8F8FA]">{h.score === null ? "—" : h.score}</span>
+                  <span className="font-hud text-[10px] uppercase tracking-wider text-[#A2A2B2]">of 100</span>
                 </div>
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--mm-magenta)]">WEEKLY SCORE</p>
-                <h2 className="font-hud text-2xl font-bold uppercase tracking-wide text-white">Habit Score</h2>
-                <p className="mt-1 text-xs text-[var(--mm-text-secondary)]">
+                <p className="font-mono text-[11px] uppercase tracking-widest text-[#FF1E2D]">WEEKLY SCORE</p>
+                <h2 className="font-hud text-2xl font-black uppercase tracking-wider text-[#F8F8FA]">Habit Score</h2>
+                <InkBrushDivider className="mt-1.5 h-2 w-40" />
+                <p className="mt-2 text-xs text-[#A2A2B2]">
                   Rates the week, never the person. Uses full logged days (treat days excluded from food parts).
                 </p>
               </div>
             </div>
 
             {h.score === null ? (
-              <p className="rounded-xl border border-[var(--mm-violet)]/35 bg-[var(--mm-violet)]/10 p-3.5 text-sm text-white">
+              <p className="rounded border border-[#FF1E2D]/40 bg-[#070709] p-3.5 text-sm text-[#F8F8FA]">
                 Need {Math.max(1, 4 - h.fullDays)} more full days to unlock this week&apos;s Habit Score. A full day has breakfast, lunch, and dinner logged or marked skipped.
               </p>
             ) : (
@@ -126,30 +150,30 @@ export default function Week({ data }: { data: AppData }) {
                   return (
                     <div key={p.id} className="space-y-1 text-sm">
                       <div className="flex justify-between">
-                        <span className="font-medium text-white">{PART[p.id]}</span>
-                        <span className="font-mono text-xs text-[var(--mm-lime)]">{p.points} / {p.max}</span>
+                        <span className="font-medium text-[#F8F8FA]">{PART[p.id]}</span>
+                        <span className="font-mono text-xs text-[#FF1E2D]">
+                          {p.points} / {p.max}
+                        </span>
                       </div>
-                      <div className="h-2.5 overflow-hidden rounded-full bg-[var(--mm-bg-void)]">
-                        <div className="mm-xp-bar-fill h-full rounded-full" style={{ width: `${pct}%` }} />
+                      <div className="h-2.5 overflow-hidden rounded-sm bg-[#070709]">
+                        <div className="mm-xp-bar-fill h-full" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );
                 })}
 
                 {h.change && (
-                  <div className="rounded-xl border border-[var(--mm-amber)]/40 bg-[var(--mm-amber)]/10 p-3.5">
-                    <p className="font-hud text-[11px] font-bold uppercase tracking-wider text-[var(--mm-amber)]">
+                  <div className="rounded border-l-4 border-[#FF1E2D] bg-[#070709] p-3.5">
+                    <p className="font-hud text-[11px] font-bold uppercase tracking-wider text-[#FF1E2D]">
                       One Small Upgrade for Next Week
                     </p>
-                    <p className="mt-1 text-sm font-medium text-white">{h.change}</p>
+                    <p className="mt-1 text-sm font-medium text-[#F8F8FA]">{h.change}</p>
                   </div>
                 )}
               </div>
             )}
 
-            <p className="text-[11px] text-[var(--mm-text-muted)]">
-              The weights are our choice. This is not a medical score.
-            </p>
+            <p className="text-[11px] text-[#767687]">The weights are our choice. This is not a medical score.</p>
           </div>
         </section>
       )}

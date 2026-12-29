@@ -1,5 +1,5 @@
 const en = {
-  today: "Today", gym: "Gym", money: "Money", week: "Week", profile: "Profile", settings: "Settings",
+  today: "Today", gym: "Gym", money: "Money", week: "Week", chat: "AI Chat", profile: "Profile", settings: "Settings",
   ate: "I ate this", skipped: "Skipped", same: "Same as yesterday", notMess: "Not mess today", protein: "Protein", calories: "Calories",
   gap: "Protein that stays", closes: "Ways to close the gap", bought: "I bought this", undo: "Undo", start: "Start", finish: "Finish", notToday: "Not today",
   safe: "Safe to spend today", spent: "Spent", stays: "Stays this month", hear: "Hear it", speak: "Speak", stop: "Stop", type: "Or type here", send: "Send",
@@ -12,7 +12,7 @@ const en = {
   order: "Add an order screenshot or bill", mealSkipped: "You marked this meal as skipped.",
 };
 const hi: typeof en = {
-  today: "आज", gym: "जिम", money: "पैसे", week: "हफ़्ता", profile: "प्रोफ़ाइल", settings: "सेटिंग",
+  today: "आज", gym: "जिम", money: "पैसे", week: "हफ़्ता", chat: "एआई चैट", profile: "प्रोफ़ाइल", settings: "सेटिंग",
   ate: "मैंने यह खाया", skipped: "नहीं खाया", same: "कल जैसा", notMess: "आज मेस नहीं", protein: "प्रोटीन", calories: "कैलोरी",
   gap: "बाकी प्रोटीन", closes: "कमी पूरी करने के तरीके", bought: "मैंने खरीदा", undo: "वापस करें", start: "शुरू", finish: "खत्म", notToday: "आज नहीं",
   safe: "आज खर्च कर सकते हैं", spent: "खर्च", stays: "इस महीने बाकी", hear: "सुनें", speak: "बोलें", stop: "रोकें", type: "या यहाँ लिखें", send: "भेजें",

@@ -39,6 +39,34 @@ export function IconChart({ size = 20, ...p }: IconProps) {
   );
 }
 
+export function IconChat({ size = 20, ...p }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8A2.5 2.5 0 0 1 17.5 16H9l-5 4v-4.5z" />
+      <path d="M8.5 8.5h7M8.5 12h4.5" />
+    </svg>
+  );
+}
+
+export function IconBell({ size = 19, ...p }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5" />
+      <path d="M10.3 20a2 2 0 0 0 3.4 0" />
+    </svg>
+  );
+}
+
+export function IconLogout({ size = 18, ...p }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" {...p}>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
+  );
+}
+
 export function IconUser({ size = 20, ...p }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" {...p}>
@@ -142,31 +170,31 @@ export function IconTrophy({ size = 18, ...p }: IconProps) {
   );
 }
 
-/** Sharp anime-cyber geometric Hunter Rank Emblem (replaces Matiks rank shield). */
+/** Sharp graphic-novel Red / Black / White Hunter Rank Emblem. */
 const RANK_STYLE: Record<RankTier, { stroke: string; fill: string; glow: string }> = {
-  E: { stroke: "#94A3B8", fill: "#1E293B", glow: "rgba(148,163,184,0.28)" },
-  D: { stroke: "#22D3EE", fill: "#0F2937", glow: "rgba(34,211,238,0.35)" },
-  C: { stroke: "#B8F229", fill: "#1C2A12", glow: "rgba(184,242,41,0.35)" },
-  B: { stroke: "#F59E0B", fill: "#2D210B", glow: "rgba(245,158,11,0.4)" },
-  A: { stroke: "#E838A5", fill: "#311229", glow: "rgba(232,56,165,0.42)" },
-  S: { stroke: "#B8F229", fill: "#121A2B", glow: "rgba(184,242,41,0.55)" },
+  E: { stroke: "#9A9AA8", fill: "#111116", glow: "rgba(154,154,168,0.28)" },
+  D: { stroke: "#F8F8FA", fill: "#14141C", glow: "rgba(248,248,250,0.3)" },
+  C: { stroke: "#FF5C67", fill: "#1F0D11", glow: "rgba(255,92,103,0.38)" },
+  B: { stroke: "#FF1E2D", fill: "#26080C", glow: "rgba(255,30,45,0.45)" },
+  A: { stroke: "#F8F8FA", fill: "#B9101C", glow: "rgba(255,30,45,0.52)" },
+  S: { stroke: "#FF1E2D", fill: "#070709", glow: "rgba(255,30,45,0.72)" },
 };
 
 export function RankEmblem({ tier, size = 76 }: { tier: RankTier; size?: number }) {
   const s = RANK_STYLE[tier];
   return (
     <svg width={size} height={size} viewBox="0 0 88 88" fill="none" style={{ filter: `drop-shadow(0 0 14px ${s.glow})` }}>
-      <polygon points="44,4 78,22 78,60 44,84 10,60 10,22" fill={s.fill} stroke={s.stroke} strokeWidth="2.5" />
-      <polygon points="44,12 70,26 70,56 44,75 18,56 18,26" fill="none" stroke={s.stroke} strokeOpacity="0.45" strokeWidth="1.2" />
-      <path d="M26 24l18-8 18 8" stroke={s.stroke} strokeWidth="1.6" strokeOpacity="0.7" />
+      <polygon points="44,4 78,22 78,60 44,84 10,60 10,22" fill={s.fill} stroke={s.stroke} strokeWidth="2.8" />
+      <polygon points="44,12 70,26 70,56 44,75 18,56 18,26" fill="none" stroke="#F8F8FA" strokeOpacity="0.35" strokeWidth="1.2" />
+      <path d="M26 24l18-8 18 8" stroke="#FF1E2D" strokeWidth="1.8" />
       <text
         x="44"
-        y="53"
+        y="54"
         textAnchor="middle"
         fill={s.stroke}
         fontSize="30"
-        fontWeight="700"
-        fontFamily="var(--font-chakra-petch), sans-serif"
+        fontWeight="800"
+        fontFamily="var(--font-display), sans-serif"
       >
         {tier}
       </text>
@@ -174,16 +202,16 @@ export function RankEmblem({ tier, size = 76 }: { tier: RankTier; size?: number 
   );
 }
 
-/** 8 sleek anime-cyber geometric Hunter Avatars (zero cartoon clipart or emojis). */
+/** 8 sleek Red / Black / White comic-cyber Hunter Avatars (zero cheap emojis). */
 export const AVATARS = [
-  { id: "monarch", name: "Shadow Monarch", bg: ["#0F172A", "#22D3EE"], accent: "#22D3EE", secondary: "#B8F229" },
-  { id: "vanguard", name: "Crimson Ronin", bg: ["#1F1024", "#E838A5"], accent: "#E838A5", secondary: "#F59E0B" },
-  { id: "titan", name: "Titan Crest", bg: ["#141E12", "#B8F229"], accent: "#B8F229", secondary: "#22D3EE" },
-  { id: "shinobi", name: "Volt Shinobi", bg: ["#1D180A", "#F59E0B"], accent: "#F59E0B", secondary: "#B8F229" },
-  { id: "phantom", name: "Phantom Visor", bg: ["#1A132B", "#A78BFA"], accent: "#A78BFA", secondary: "#22D3EE" },
-  { id: "kitsune", name: "Neon Kitsune", bg: ["#24101F", "#FB7185"], accent: "#FB7185", secondary: "#F59E0B" },
-  { id: "zenith", name: "Zenith Mech", bg: ["#0C1D24", "#38BDF8"], accent: "#38BDF8", secondary: "#B8F229" },
-  { id: "eclipse", name: "Eclipse Blade", bg: ["#161822", "#E2E8F0"], accent: "#E2E8F0", secondary: "#E838A5" },
+  { id: "monarch", name: "Crimson Ronin", bg: ["#070709", "#FF1E2D"], accent: "#FF1E2D", secondary: "#F8F8FA" },
+  { id: "vanguard", name: "Noir Phantom", bg: ["#0B0B0F", "#F8F8FA"], accent: "#F8F8FA", secondary: "#FF1E2D" },
+  { id: "titan", name: "Blood Vanguard", bg: ["#1A0508", "#B9101C"], accent: "#FF1E2D", secondary: "#F8F8FA" },
+  { id: "shinobi", name: "Ink Shinobi", bg: ["#070709", "#D4D4DF"], accent: "#F8F8FA", secondary: "#FF1E2D" },
+  { id: "phantom", name: "Scarlet Visor", bg: ["#140609", "#FF1E2D"], accent: "#FF424F", secondary: "#F8F8FA" },
+  { id: "kitsune", name: "Red Kitsune", bg: ["#09090D", "#B9101C"], accent: "#FF1E2D", secondary: "#F8F8FA" },
+  { id: "zenith", name: "Monochrome Mech", bg: ["#111116", "#F8F8FA"], accent: "#F8F8FA", secondary: "#FF1E2D" },
+  { id: "eclipse", name: "Eclipse Blade", bg: ["#040406", "#FF1E2D"], accent: "#FF1E2D", secondary: "#F8F8FA" },
 ] as const;
 
 export function AnimeAvatar({ avatarId = "monarch", size = 56, className = "" }: { avatarId?: string; size?: number; className?: string }) {
@@ -192,21 +220,16 @@ export function AnimeAvatar({ avatarId = "monarch", size = 56, className = "" }:
     <svg width={size} height={size} viewBox="0 0 80 80" fill="none" className={className} aria-label={a.name}>
       <defs>
         <radialGradient id={`av-${a.id}-${size}`} cx="35%" cy="25%" r="80%">
-          <stop offset="0%" stopColor={a.bg[1]} stopOpacity="0.42" />
+          <stop offset="0%" stopColor={a.bg[1]} stopOpacity="0.45" />
           <stop offset="100%" stopColor={a.bg[0]} />
         </radialGradient>
       </defs>
-      <rect width="80" height="80" rx="40" fill={`url(#av-${a.id}-${size})`} />
-      {/* Subtle geometric cyber-ring */}
-      <circle cx="40" cy="40" r="36" stroke={a.accent} strokeOpacity="0.45" strokeWidth="1.5" strokeDasharray="6 4" />
-      {/* Stylized anime hunter silhouette + glowing cyber visor */}
-      <path d="M18 72c3-14 11-21 22-21s19 7 22 21" fill="#090C12" stroke={a.accent} strokeWidth="1.6" />
-      <path d="M26 36c0-10 6-18 14-18s14 8 14 18c0 8-6 14-14 14s-14-6-14-14z" fill="#0D111A" stroke={a.accent} strokeWidth="1.6" />
-      {/* Sharp anime hair spikes */}
-      <path d="M23 32l4-13 7 4 6-8 6 8 7-4 4 13-7-5-10 3-10-3-7 5z" fill={a.accent} fillOpacity="0.88" />
-      {/* Glowing tactical visor eyes */}
+      <rect width="80" height="80" rx="14" fill={`url(#av-${a.id}-${size})`} />
+      <rect x="3" y="3" width="74" height="74" rx="11" stroke={a.accent} strokeOpacity="0.55" strokeWidth="1.6" strokeDasharray="7 4" />
+      <path d="M18 72c3-14 11-21 22-21s19 7 22 21" fill="#070709" stroke={a.accent} strokeWidth="1.8" />
+      <path d="M26 36c0-10 6-18 14-18s14 8 14 18c0 8-6 14-14 14s-14-6-14-14z" fill="#0D0D12" stroke={a.accent} strokeWidth="1.8" />
+      <path d="M23 32l4-13 7 4 6-8 6 8 7-4 4 13-7-5-10 3-10-3-7 5z" fill={a.accent} fillOpacity="0.92" />
       <path d="M30 35l7 2-7 1.5zM50 35l-7 2 7 1.5z" fill={a.secondary} />
-      {/* Chin / collar tech mark */}
       <path d="M35 55l5 5 5-5" stroke={a.secondary} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

@@ -1,12 +1,12 @@
 {
   "name": "MessMacro",
   "short_name": "MessMacro",
-  "description": "Food, money and gym command HUD for hostel and PG life",
+  "description": "Cyberpunk food, money and gym command HUD for hostel and PG life",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0B0D11",
-  "theme_color": "#0B0D11",
+  "background_color": "#070709",
+  "theme_color": "#070709",
   "icons": [
     {
       "src": "/icon.svg",

@@ -1,16 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
+import { InkBrushDivider } from "@/components/InkPrimitives";
 import { DISH, TABLE } from "@/data";
 import { say } from "@/lib/client/api";
 import { currentSlot, daySummary, mealId, menuItems } from "@/lib/client/state";
-import { computeProgression } from "@/lib/engine/progression";
 import { db } from "@/lib/db";
 import { addDays } from "@/lib/date";
-import { planHome, planOutside, type Plan } from "@/lib/engine/planner";
 import { mid } from "@/lib/engine/nutrition";
-import type { AppData } from "./App";
+import { planHome, planOutside, type Plan } from "@/lib/engine/planner";
+import { computeProgression } from "@/lib/engine/progression";
 import { SLOTS, type LogItem, type Slot } from "@/lib/types";
-import { IconBolt, IconCheck, IconCompass, IconMic, IconScan } from "./Icons";
+import type { AppData } from "./App";
+import { IconBolt, IconChat, IconCheck, IconCompass, IconMic, IconScan } from "./Icons";
 
 const range = (r: { lo: number; hi: number }) => `${Math.round(r.lo)}–${Math.round(r.hi)}`;
 
@@ -42,7 +43,6 @@ export default function Today({
   useEffect(() => setDraft(JSON.parse(key)), [key, slot, today]);
   const yesterday = meals.find((m) => m.id === mealId(addDays(today, -1), slot) && !m.skipped);
 
-  // Non-blocking return banner when coming back from Swiggy/Zomato/Maps (replaces blocking window.alert).
   useEffect(() => {
     const back = () => {
       if (left && document.visibilityState === "visible") {
@@ -99,25 +99,22 @@ export default function Today({
   const share = s.targets ? Math.min(100, Math.round((mid(s.eaten.protein) / Math.max(1, s.targets.protein)) * 100)) : 0;
   const names = (items: LogItem[]) => items.map((i) => `${i.qty} × ${dishName(i.dishId)}`).join(" + ");
 
-  // SVG Thali Ring geometry (inspired by Claude mockup + Cyber-Shonen HUD)
   const radius = 50;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference - (share / 100) * circumference;
 
   return (
     <div className="mm-system-enter grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-      {/* PRIMARY COLUMN */}
       <div className="min-w-0 space-y-4">
-        {/* Non-blocking delivery return banner */}
         {returnBanner && (
-          <section className="mm-system-enter flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--mm-cyan)]/50 bg-[var(--mm-cyan)]/10 p-3.5 text-sm">
-            <p className="min-w-0 flex-1 text-white">
+          <section className="mm-system-enter flex flex-wrap items-center justify-between gap-3 rounded border-2 border-[#FF1E2D] bg-[#111116] p-3.5 text-sm shadow-[3px_3px_0_#000000]">
+            <p className="min-w-0 flex-1 text-[#F8F8FA]">
               {settings.lang === "hi"
                 ? "आपने क्या ऑर्डर किया और कितने का? बोलें या बिल स्कैन करें।"
                 : "What did you order and for how much? Speak or scan your order."}
             </p>
             <div className="flex gap-2">
-              <button className="btn-lime min-h-10 px-3 text-xs" onClick={() => { setReturnBanner(false); openMic(); }}>
+              <button className="btn-crimson min-h-10 px-3 text-xs" onClick={() => { setReturnBanner(false); openMic(); }}>
                 <IconMic size={15} /> {t.speak}
               </button>
               <button className="btn-ghost min-h-10 px-3 text-xs" onClick={() => { setReturnBanner(false); go("order"); }}>
@@ -127,34 +124,35 @@ export default function Today({
           </section>
         )}
 
-        {/* HERO CYBER-THALI HUD CARD */}
+        {/* HERO CYBERPUNK INK THALI HUD */}
         <section className="mm-border-beam">
           <div className="hud-scanlines p-4 sm:p-5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--mm-cyan)]">
+                <p className="font-mono text-[11px] uppercase tracking-widest text-[#FF1E2D]">
                   ACTIVE SLOT // {t[slot].toUpperCase()}
                 </p>
-                <h2 className="font-hud text-xl font-bold uppercase tracking-wide text-white sm:text-2xl">
+                <h2 className="font-hud text-xl font-black uppercase tracking-wider text-[#F8F8FA] sm:text-2xl">
                   Time for {t[slot]}
                 </h2>
               </div>
-              <span className="rounded-lg border border-[var(--mm-border-strong)] bg-[var(--mm-bg-void)] px-2.5 py-1 font-mono text-xs text-[var(--mm-text-secondary)]">
+              <span className="rounded border border-[#353545] bg-[#070709] px-2.5 py-1 font-mono text-xs text-[#A2A2B2]">
                 {today}
               </span>
             </div>
 
+            <InkBrushDivider className="mt-2 h-2 w-full" />
+
             <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
-              {/* Animated SVG Cyber-Thali Plate */}
               <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
                 <svg width="144" height="144" viewBox="0 0 124 124" className="-rotate-90">
-                  <circle cx="62" cy="62" r={radius} fill="#0B0E14" stroke="#232A38" strokeWidth="8" />
+                  <circle cx="62" cy="62" r={radius} fill="#070709" stroke="#24242F" strokeWidth="8" />
                   <circle
                     cx="62"
                     cy="62"
                     r={radius}
                     fill="none"
-                    stroke="url(#thaliGrad)"
+                    stroke="url(#thaliCrimson)"
                     strokeWidth="8"
                     strokeLinecap="round"
                     strokeDasharray={circumference}
@@ -162,18 +160,18 @@ export default function Today({
                     style={{ transition: "stroke-dashoffset 500ms cubic-bezier(0.22, 1, 0.36, 1)" }}
                   />
                   <defs>
-                    <linearGradient id="thaliGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#22D3EE" />
-                      <stop offset="100%" stopColor="#B8F229" />
+                    <linearGradient id="thaliCrimson" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#B9101C" />
+                      <stop offset="65%" stopColor="#FF1E2D" />
+                      <stop offset="100%" stopColor="#F8F8FA" />
                     </linearGradient>
                   </defs>
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="font-mono text-2xl font-bold text-white">{Math.round(mid(s.eaten.protein))}g</span>
-                  <span className="font-hud text-[10px] uppercase tracking-widest text-[var(--mm-lime)]">
+                  <span className="font-mono text-2xl font-black text-[#F8F8FA]">{Math.round(mid(s.eaten.protein))}g</span>
+                  <span className="font-hud text-[10px] uppercase tracking-widest text-[#FF1E2D]">
                     {s.targets ? `OF ${s.targets.protein}g` : "PROTEIN"}
                   </span>
-                  {/* 4 Thali Slot Indicator Dots */}
                   <div className="mt-1.5 flex gap-1.5">
                     {SLOTS.map((sl) => (
                       <span
@@ -181,10 +179,10 @@ export default function Today({
                         title={t[sl]}
                         className={`h-2 w-2 rounded-full ${
                           s.loggedSlots.has(sl)
-                            ? "bg-[var(--mm-lime)] shadow-[0_0_6px_var(--mm-lime)]"
+                            ? "bg-[#FF1E2D] shadow-[0_0_6px_#FF1E2D]"
                             : sl === slot
-                              ? "bg-[var(--mm-cyan)]"
-                              : "bg-[var(--mm-border-strong)]"
+                              ? "bg-[#F8F8FA]"
+                              : "bg-[#353545]"
                         }`}
                       />
                     ))}
@@ -192,46 +190,46 @@ export default function Today({
                 </div>
               </div>
 
-              {/* Telemetry Stats Grid */}
               <div className="grid w-full min-w-0 flex-1 grid-cols-2 gap-2.5 text-sm">
-                <div className="rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/75 p-3">
-                  <p className="font-hud text-[11px] uppercase tracking-wider text-[var(--mm-text-muted)]">{t.protein}</p>
-                  <p className="mt-0.5 font-mono text-base font-bold text-[var(--mm-lime)]">{range(s.eaten.protein)} g</p>
-                  <p className="text-[11px] text-[var(--mm-text-secondary)]">
-                    {s.targets ? `${t.gap}: ${s.gap} g` : "Set targets"}
-                  </p>
+                <div className="rounded border border-[#24242F] bg-[#070709] p-3">
+                  <p className="font-hud text-[11px] uppercase tracking-wider text-[#767687]">{t.protein}</p>
+                  <p className="mt-0.5 font-mono text-base font-bold text-[#FF1E2D]">{range(s.eaten.protein)} g</p>
+                  <p className="text-[11px] text-[#A2A2B2]">{s.targets ? `${t.gap}: ${s.gap} g` : "Set targets"}</p>
                 </div>
 
-                <div className="rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/75 p-3">
-                  <p className="font-hud text-[11px] uppercase tracking-wider text-[var(--mm-text-muted)]">{t.calories}</p>
-                  <p className="mt-0.5 font-mono text-base font-bold text-[var(--mm-cyan)]">{range(s.eaten.kcal)}</p>
-                  <p className="text-[11px] text-[var(--mm-text-secondary)]">
+                <div className="rounded border border-[#24242F] bg-[#070709] p-3">
+                  <p className="font-hud text-[11px] uppercase tracking-wider text-[#767687]">{t.calories}</p>
+                  <p className="mt-0.5 font-mono text-base font-bold text-[#F8F8FA]">{range(s.eaten.kcal)}</p>
+                  <p className="text-[11px] text-[#A2A2B2]">
                     {s.targets ? `of ${range(s.targets.kcal)}` : "Estimated range"}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/75 p-3">
-                  <p className="font-hud text-[11px] uppercase tracking-wider text-[var(--mm-text-muted)]">{t.safe}</p>
-                  <p className="mt-0.5 font-mono text-base font-bold text-white">₹{s.money.safeToday}</p>
-                  <p className="text-[11px] text-[var(--mm-text-secondary)]">₹{s.money.stays} left</p>
-                </div>
+                <button
+                  onClick={() => go("money")}
+                  className="mm-tap rounded border border-[#24242F] bg-[#070709] p-3 text-left hover:border-[#FF1E2D]"
+                >
+                  <p className="font-hud text-[11px] uppercase tracking-wider text-[#767687]">{t.safe}</p>
+                  <p className="mt-0.5 font-mono text-base font-bold text-[#F8F8FA]">₹{s.money.safeToday}</p>
+                  <p className="text-[11px] text-[#A2A2B2]">₹{s.money.stays} left</p>
+                </button>
 
                 <button
-                  onClick={() => go(s.targets ? "profile" : "profile")}
-                  className="mm-tap rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/75 p-3 text-left hover:border-[var(--mm-lime)]/50"
+                  onClick={() => go("profile")}
+                  className="mm-tap rounded border border-[#24242F] bg-[#070709] p-3 text-left hover:border-[#FF1E2D]"
                 >
-                  <p className="font-hud text-[11px] uppercase tracking-wider text-[var(--mm-text-muted)]">RANK PROGRESS</p>
-                  <p className="mt-0.5 font-mono text-base font-bold text-[var(--mm-amber)]">{prog.rank.tier}-RANK</p>
-                  <p className="text-[11px] text-[var(--mm-text-secondary)]">{share}% protein bar</p>
+                  <p className="font-hud text-[11px] uppercase tracking-wider text-[#767687]">RANK PROGRESS</p>
+                  <p className="mt-0.5 font-mono text-base font-bold text-[#FF1E2D]">{prog.rank.tier}-RANK</p>
+                  <p className="text-[11px] text-[#A2A2B2]">{share}% protein bar</p>
                 </button>
               </div>
             </div>
           </div>
         </section>
 
-        {/* MEAL LOGGER PANEL (1-Tap Mess Thali Steppers) */}
-        <section className="hud-card space-y-3.5">
-          <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-[var(--mm-bg-void)] p-1">
+        {/* MEAL LOGGER PANEL */}
+        <section className="ink-panel space-y-3.5">
+          <div className="grid grid-cols-4 gap-1.5 rounded border border-[#24242F] bg-[#070709] p-1">
             {SLOTS.map((x) => {
               const active = x === slot;
               const isLogged = s.loggedSlots.has(x);
@@ -239,10 +237,10 @@ export default function Today({
                 <button
                   key={x}
                   onClick={() => setSlot(x)}
-                  className={`mm-tap flex min-h-11 items-center justify-center gap-1 rounded-lg px-2 font-hud text-xs font-bold uppercase tracking-wide transition ${
+                  className={`mm-tap flex min-h-11 items-center justify-center gap-1 rounded px-2 font-hud text-xs font-bold uppercase tracking-wide transition ${
                     active
-                      ? "bg-[var(--mm-lime)] text-[#07090C] shadow-[0_0_12px_rgba(184,242,41,0.3)]"
-                      : "text-[var(--mm-text-secondary)] hover:text-white"
+                      ? "bg-[#FF1E2D] text-[#070709] shadow-[2px_2px_0_#F8F8FA]"
+                      : "text-[#A2A2B2] hover:text-[#F8F8FA]"
                   }`}
                 >
                   <span className="truncate">{t[x]}</span>
@@ -253,29 +251,29 @@ export default function Today({
           </div>
 
           {draft.length === 0 && (
-            <p className="rounded-xl border border-dashed border-[var(--mm-border-strong)] p-4 text-center text-sm text-[var(--mm-text-secondary)]">
+            <p className="rounded border border-dashed border-[#353545] p-4 text-center text-sm text-[#A2A2B2]">
               No dishes for this meal yet. Tap the microphone, or scan your mess menu in Settings.
             </p>
           )}
 
-          <div className="divide-y divide-[var(--mm-border-subtle)]">
+          <div className="divide-y divide-[#24242F]">
             {draft.map((item, i) => (
               <div key={item.dishId} className="flex items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-white">{dishName(item.dishId)}</p>
-                  <p className="text-xs text-[var(--mm-text-muted)]">{DISH.get(item.dishId)?.unit}</p>
+                  <p className="truncate font-semibold text-[#F8F8FA]">{dishName(item.dishId)}</p>
+                  <p className="text-xs text-[#767687]">{DISH.get(item.dishId)?.unit}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <button
-                    className="mm-tap flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--mm-border-strong)] bg-[var(--mm-bg-void)] font-mono text-lg text-white hover:border-[var(--mm-cyan)]"
+                    className="mm-tap flex h-10 w-10 items-center justify-center rounded border border-[#353545] bg-[#070709] font-mono text-lg text-[#F8F8FA] hover:border-[#FF1E2D]"
                     onClick={() => qty(i, -1)}
                     aria-label="less"
                   >
                     −
                   </button>
-                  <span className="w-7 text-center font-mono text-base font-bold text-[var(--mm-lime)]">{item.qty}</span>
+                  <span className="w-7 text-center font-mono text-base font-bold text-[#FF1E2D]">{item.qty}</span>
                   <button
-                    className="mm-tap flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--mm-border-strong)] bg-[var(--mm-bg-void)] font-mono text-lg text-white hover:border-[var(--mm-lime)]"
+                    className="mm-tap flex h-10 w-10 items-center justify-center rounded border border-[#353545] bg-[#070709] font-mono text-lg text-[#F8F8FA] hover:border-[#FF1E2D]"
                     onClick={() => qty(i, 1)}
                     aria-label="more"
                   >
@@ -287,13 +285,13 @@ export default function Today({
           </div>
 
           {logged?.skipped && (
-            <p className="rounded-xl border border-[var(--mm-violet)]/35 bg-[var(--mm-violet)]/10 px-3 py-2 text-xs text-[var(--mm-violet)]">
+            <p className="rounded border border-[#FF1E2D]/40 bg-[#070709] px-3 py-2 text-xs text-[#F8F8FA]">
               {t.mealSkipped}
             </p>
           )}
 
           <div className="flex flex-wrap gap-2 pt-1">
-            <button className="btn-lime flex-1" onClick={confirm} disabled={!activeDraft.length}>
+            <button className="btn-crimson flex-1" onClick={confirm} disabled={!activeDraft.length}>
               <IconCheck size={17} /> {t.ate}
             </button>
             <button className="btn-ghost text-xs" onClick={() => save([], true)}>
@@ -303,48 +301,54 @@ export default function Today({
               {t.same}
             </button>
             {logged && (
-              <button className="btn-ghost text-xs text-[var(--mm-amber)]" onClick={() => db.meals.delete(logged.id)}>
+              <button className="btn-ghost text-xs text-[#FF1E2D]" onClick={() => db.meals.delete(logged.id)}>
                 {t.undo}
               </button>
             )}
           </div>
 
           <button className="btn-ghost w-full text-xs uppercase tracking-wider" onClick={() => setOutside(!outside)}>
-            <IconCompass size={17} className="text-[var(--mm-cyan)]" /> {t.notMess}
+            <IconCompass size={17} className="text-[#FF1E2D]" /> {t.notMess}
           </button>
         </section>
 
         {/* EAT OUTSIDE PANEL */}
         {outside && (
-          <section className="hud-card mm-system-enter space-y-3 border-[var(--mm-cyan)]/40">
+          <section className="ink-panel-crimson mm-system-enter space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-hud text-sm font-bold uppercase tracking-wider text-[var(--mm-cyan)]">
+              <h3 className="font-hud text-sm font-black uppercase tracking-wider text-[#FF1E2D]">
                 Outside Fuel Options
               </h3>
-              <button className="text-xs text-[var(--mm-text-secondary)] underline" onClick={() => go("order")}>
+              <button className="text-xs text-[#F8F8FA] underline" onClick={() => go("order")}>
                 {t.order}
               </button>
             </div>
             <select className="hud-field" value={wanted} onChange={(e) => setWanted(e.target.value)}>
               <option value="">Craving something specific...</option>
-              {[...DISH.values()].filter((d) => d.kind === "outside").map((d) => (
-                <option key={d.id} value={d.id}>{d.name}</option>
-              ))}
+              {[...DISH.values()]
+                .filter((d) => d.kind === "outside")
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
             </select>
             {!input && <p className="muted">Add your profile details first so choices fit your diet and allergies.</p>}
-            {out && !out.choices.length && <p className="text-sm text-[var(--mm-amber)]">No outside choice fits your current budget and calorie room.</p>}
+            {out && !out.choices.length && (
+              <p className="text-sm text-[#FF1E2D]">No outside choice fits your current budget and calorie room.</p>
+            )}
             {out?.choices.map((c) => (
-              <div key={c.label} className="rounded-xl border border-[var(--mm-border-strong)] bg-[var(--mm-bg-void)]/80 p-3.5">
-                <span className="rounded bg-[var(--mm-cyan)]/15 px-2 py-0.5 font-hud text-[10px] font-bold uppercase tracking-wider text-[var(--mm-cyan)]">
-                  {LABEL[c.label]}
+              <div key={c.label} className="rounded border border-[#353545] bg-[#070709] p-3.5">
+                <span className="ink-badge">
+                  <span>{LABEL[c.label]}</span>
                 </span>
-                <p className="mt-1.5 font-semibold text-white">{names(c.option.items)}</p>
-                <p className="mt-0.5 font-mono text-xs text-[var(--mm-text-secondary)]">
+                <p className="mt-1.5 font-semibold text-[#F8F8FA]">{names(c.option.items)}</p>
+                <p className="mt-0.5 font-mono text-xs text-[#A2A2B2]">
                   ~₹{c.option.cost} · {Math.round(c.option.protein)} g protein · ~{Math.round(c.option.kcal)} kcal
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2 text-xs">
                   <a
-                    className="btn-ghost min-h-10 px-3"
+                    className="btn-ghost min-h-9 px-3"
                     target="_blank"
                     rel="noreferrer"
                     onClick={() => setLeft(true)}
@@ -352,43 +356,40 @@ export default function Today({
                   >
                     Google Maps
                   </a>
-                  <a className="btn-ghost min-h-10 px-3" target="_blank" rel="noreferrer" onClick={() => setLeft(true)} href="https://www.swiggy.com/">
+                  <a className="btn-ghost min-h-9 px-3" target="_blank" rel="noreferrer" onClick={() => setLeft(true)} href="https://www.swiggy.com/">
                     Swiggy
                   </a>
-                  <a className="btn-ghost min-h-10 px-3" target="_blank" rel="noreferrer" onClick={() => setLeft(true)} href="https://www.zomato.com/">
+                  <a className="btn-ghost min-h-9 px-3" target="_blank" rel="noreferrer" onClick={() => setLeft(true)} href="https://www.zomato.com/">
                     Zomato
                   </a>
                 </div>
               </div>
             ))}
-            <p className="text-[11px] text-[var(--mm-text-muted)]">
-              Prices are typical values, not live prices. Kitchens can cross-contact ingredients; always verify allergies.
-            </p>
           </section>
         )}
 
         {/* CHEAPEST PROTEIN ADDITIONS */}
         {home && home.choices.length > 0 && (
-          <section className="hud-card space-y-3">
+          <section className="ink-panel space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-hud text-sm font-bold uppercase tracking-wider text-white">{t.closes}</h3>
-              <span className="font-mono text-xs text-[var(--mm-lime)]">GAP: {s.gap}g</span>
+              <h3 className="font-hud text-sm font-black uppercase tracking-wider text-[#F8F8FA]">{t.closes}</h3>
+              <span className="font-mono text-xs font-bold text-[#FF1E2D]">GAP: {s.gap}g</span>
             </div>
             <div className="space-y-2.5">
               {home.choices.map((c) => (
                 <div
                   key={c.label}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/75 p-3"
+                  className="flex items-center justify-between gap-3 rounded border border-[#24242F] bg-[#070709] p-3"
                 >
                   <div className="min-w-0">
-                    <p className="font-hud text-[11px] font-bold uppercase tracking-wider text-[var(--mm-cyan)]">{LABEL[c.label]}</p>
-                    <p className="truncate text-sm font-medium text-white">{names(c.option.items)}</p>
-                    <p className="font-mono text-xs text-[var(--mm-text-secondary)]">
-                      ₹{c.option.cost} · <span className="text-[var(--mm-lime)]">+{Math.round(c.option.protein)} g</span>
+                    <p className="font-hud text-[11px] font-bold uppercase tracking-wider text-[#FF1E2D]">{LABEL[c.label]}</p>
+                    <p className="truncate text-sm font-medium text-[#F8F8FA]">{names(c.option.items)}</p>
+                    <p className="font-mono text-xs text-[#A2A2B2]">
+                      ₹{c.option.cost} · <span className="text-[#F8F8FA]">+{Math.round(c.option.protein)} g</span>
                     </p>
                   </div>
                   <button
-                    className="btn-outline-lime min-h-11 shrink-0 px-3 text-xs"
+                    className="btn-outline-crimson min-h-10 shrink-0 px-3 text-xs"
                     onClick={async () => {
                       const snack = meals.find((m) => m.id === mealId(today, "snack"));
                       await db.meals.put({
@@ -412,12 +413,12 @@ export default function Today({
         )}
       </div>
 
-      {/* RIGHT RAIL — Matiks Daily Quests Panel (Desktop sidebar / Mobile stacked bottom) */}
+      {/* RIGHT RAIL — Daily Quests & Quick Actions */}
       <aside className="min-w-0 space-y-4">
-        <section className="hud-card space-y-3">
+        <section className="ink-panel space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-hud text-sm font-bold uppercase tracking-wider text-white">Daily Quests</h3>
-            <button onClick={() => go("profile")} className="font-hud text-xs font-bold uppercase text-[var(--mm-lime)] hover:underline">
+            <h3 className="font-hud text-sm font-black uppercase tracking-wider text-[#F8F8FA]">Daily Quests</h3>
+            <button onClick={() => go("profile")} className="font-hud text-xs font-bold uppercase text-[#FF1E2D] hover:underline">
               View All
             </button>
           </div>
@@ -426,20 +427,22 @@ export default function Today({
             {prog.dailyQuests.map((q) => {
               const pct = Math.min(100, Math.round((q.current / Math.max(1, q.target)) * 100));
               return (
-                <div key={q.id} className="rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/80 p-3">
+                <div key={q.id} className="rounded border border-[#24242F] bg-[#070709] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-white">{q.title}</p>
-                    <span className="shrink-0 font-mono text-[11px] font-bold text-[var(--mm-lime)]">+{q.xp}</span>
+                    <p className="text-xs font-semibold text-[#F8F8FA]">{q.title}</p>
+                    <span className="shrink-0 font-mono text-[11px] font-bold text-[#FF1E2D]">+{q.xp}</span>
                   </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--mm-border-subtle)]">
-                    <div className="mm-xp-bar-fill h-full rounded-full" style={{ width: `${pct}%` }} />
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-[#17171F]">
+                    <div className="mm-xp-bar-fill h-full" style={{ width: `${pct}%` }} />
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between font-mono text-[11px] text-[var(--mm-text-muted)]">
-                    <span>{q.current}/{q.target} {q.unit}</span>
+                  <div className="mt-1.5 flex items-center justify-between font-mono text-[11px] text-[#767687]">
+                    <span>
+                      {q.current}/{q.target} {q.unit}
+                    </span>
                     {q.done ? (
-                      <span className="text-[var(--mm-lime)]">DONE</span>
+                      <span className="text-[#FF1E2D]">DONE</span>
                     ) : (
-                      <button onClick={() => go(q.actionView)} className="text-[var(--mm-cyan)] hover:underline">
+                      <button onClick={() => go(q.actionView)} className="text-[#F8F8FA] hover:text-[#FF1E2D]">
                         Open →
                       </button>
                     )}
@@ -450,18 +453,19 @@ export default function Today({
           </div>
         </section>
 
-        <section className="hud-card space-y-2.5">
+        <section className="ink-panel space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="font-hud text-xs font-bold uppercase tracking-wider text-[var(--mm-text-secondary)]">
-              Quick Actions
-            </span>
-            <IconBolt size={15} className="text-[var(--mm-lime)]" />
+            <span className="font-hud text-xs font-bold uppercase tracking-wider text-[#A2A2B2]">Quick Actions</span>
+            <IconBolt size={15} className="text-[#FF1E2D]" />
           </div>
           <button onClick={() => go("scan")} className="btn-ghost w-full justify-start text-xs">
-            <IconScan size={16} className="text-[var(--mm-cyan)]" /> {t.scanMenu}
+            <IconScan size={16} className="text-[#FF1E2D]" /> {t.scanMenu}
           </button>
           <button onClick={() => go("order")} className="btn-ghost w-full justify-start text-xs">
-            <IconScan size={16} className="text-[var(--mm-magenta)]" /> {t.order}
+            <IconScan size={16} className="text-[#F8F8FA]" /> {t.order}
+          </button>
+          <button onClick={() => go("chat")} className="btn-outline-crimson w-full justify-start text-xs">
+            <IconChat size={16} className="text-[#FF1E2D]" /> Ask Sarvam AI Support
           </button>
         </section>
       </aside>

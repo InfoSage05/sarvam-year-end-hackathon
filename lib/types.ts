@@ -39,6 +39,65 @@ export interface Profile {
   socials?: ProfileSocials;
 }
 
+export interface UserAccount {
+  id: string;
+  username: string;
+  email: string;
+  displayName: string;
+  passwordHash: string;
+  salt: string;
+  rememberMe: boolean;
+  createdAt: number;
+  lastLoginAt: number;
+}
+
+export interface GoalConfig {
+  weeklyGymTarget: number;
+  weeklyProteinDaysTarget: number;
+  weeklySpendCap: number;
+  monthlyGymTarget: number;
+  monthlyProteinDaysTarget: number;
+  monthlySpendCap: number;
+  notifyMissedDaily: boolean;
+  notifyEndOfWeek: boolean;
+  notifyEndOfMonth: boolean;
+}
+
+export type UpiProvider = "phonepe" | "gpay" | "any";
+
+export interface UpiConfig {
+  enabled: boolean;
+  provider: UpiProvider;
+  defaultVpa?: string;
+  autoAskBillOnReturn: boolean;
+}
+
+export interface PendingUpiPayment {
+  id: string;
+  provider: UpiProvider;
+  merchant: string;
+  amount?: number;
+  startedAt: number;
+  note?: string;
+}
+
+export interface AppNotification {
+  id: string;
+  kind: "target_missed" | "weekly_goal" | "monthly_goal" | "upi_bill" | "balance_update";
+  title: string;
+  body: string;
+  date: string;
+  actionTab?: "today" | "gym" | "money" | "week" | "chat" | "profile";
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  createdAt: number;
+  source?: "sarvam" | "offline" | "safety";
+}
+
 export type Allergen = "milk" | "egg" | "peanut" | "soy" | "gluten" | "fish" | "nuts";
 export const ALLERGENS: Allergen[] = ["milk", "egg", "peanut", "soy", "gluten", "fish", "nuts"];
 
