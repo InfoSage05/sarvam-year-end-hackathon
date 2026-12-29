@@ -7,7 +7,9 @@ import { gate } from "@/lib/sarvam/prism";
 export const maxDuration = 45;
 
 const chatSchema = z.object({
-  message: z.string().trim().min(1).max(600),
+  message: z.string().trim().max(600),
+  hasImage: z.boolean().optional(),
+  imageName: z.string().max(120).optional(),
   history: z
     .array(
       z.object({
@@ -27,7 +29,7 @@ const chatSchema = z.object({
       rank: z.string().max(16).optional(),
     })
     .optional(),
-});
+}).refine((v) => v.message.length > 0 || v.hasImage, { message: "Message or image is required." });
 
 const SYSTEM_PROMPT = `You are Web-Coach, a friendly, upbeat hostel gym trainer and close friend inside MessMacro.
 Rules:
@@ -95,9 +97,16 @@ export async function POST(req: Request) {
     // Continue if prism gate is unavailable offline.
   }
 
+  const effectiveMessage = body.hasImage
+    ? `${body.message || "I pasted an image."} [User attached image: ${body.imageName || "clipboard-image.jpg"}]`
+    : body.message;
+
   if (!process.env.SARVAM_API_KEY) {
+    const prefix = body.hasImage
+      ? "Got your pasted image! For full OCR extraction of a mess menu or food bill, paste it directly in the Scan tab. "
+      : "";
     return Response.json({
-      reply: offlineFallback(body.message, body.context),
+      reply: `${prefix}${offlineFallback(effectiveMessage, body.context)}`,
       safe: true,
       source: "offline",
     });
@@ -112,7 +121,7 @@ export async function POST(req: Request) {
     const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
       { role: "system", content: `${SYSTEM_PROMPT}\n${ctxLine}` },
       ...(body.history ?? []).map((h) => ({ role: h.role, content: h.content })),
-      { role: "user", content: body.message },
+      { role: "user", content: effectiveMessage },
     ];
 
     const res = await client.chat.completionsV2(

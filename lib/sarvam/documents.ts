@@ -36,11 +36,13 @@ const menuRow = z.object({
 export const menuResult = z.object({ rows: good(menuRow, 60) });
 export const orderResult = z.object({ items: good(z.object({ dish: name, quantity: amount(50), price: amount(100_000) }), 30), total: amount(100_000) });
 
-/** Starts an Extract job. The photo goes to Sarvam and we do not store it. */
+/** Starts an Extract job. The photo or PDF goes to Sarvam and we do not store it. */
 export async function startScan(type: ScanType, photo: Blob): Promise<string> {
-  const contentType = photo.type === "image/png" ? "image/png" : "image/jpeg";
+  const isPdf = photo.type === "application/pdf";
+  const contentType = isPdf ? "application/pdf" : photo.type === "image/png" ? "image/png" : "image/jpeg";
+  const filename = isPdf ? "menu.pdf" : contentType === "image/png" ? "page.png" : "page.jpg";
   const res = await sarvam().docAi.extract({
-    file: [{ data: photo, filename: contentType === "image/png" ? "page.png" : "page.jpg", contentType }],
+    file: [{ data: photo, filename, contentType }],
     schema: JSON.stringify(SCHEMAS[type]),
     model: "sarvam-vision-v1",
     output_format: "json",

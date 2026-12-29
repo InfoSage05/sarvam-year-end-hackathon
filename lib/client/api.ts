@@ -69,8 +69,13 @@ export async function say(sentence: Sentence, lang: Lang, sample?: boolean) {
   }
 }
 
-/** Smaller than 2 MB, JPEG, with the given part of the top and bottom removed. */
+/** Smaller than 2 MB JPEG for images, or direct PDF blob (< 4 MB) for PDF mess menus. */
 export async function preparePhoto(file: File, cropTop = 0, cropBottom = 0): Promise<Blob> {
+  const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  if (isPdf) {
+    if (file.size > 4_000_000) throw new Error("The PDF is larger than 4 MB. Compress it and try again.");
+    return new Blob([await file.arrayBuffer()], { type: "application/pdf" });
+  }
   const image = await createImageBitmap(file);
   const top = Math.round((image.height * cropTop) / 100);
   const height = image.height - top - Math.round((image.height * cropBottom) / 100);
@@ -89,7 +94,7 @@ export async function preparePhoto(file: File, cropTop = 0, cropBottom = 0): Pro
 export async function scan<T>(type: "menu" | "order", photo: Blob, sample?: boolean): Promise<T> {
   const form = new FormData();
   form.set("type", type);
-  form.set("photo", photo, "page.jpg");
+  form.set("photo", photo, photo.type === "application/pdf" ? "menu.pdf" : "page.jpg");
   const { id } = await call<{ id: string }>("/api/scan", { method: "POST", body: form, headers: sampleHeaders(sample) });
   const end = Date.now() + 90_000;
   for (let wait = 2000; Date.now() < end; wait = Math.min(wait * 1.4, 8000)) {

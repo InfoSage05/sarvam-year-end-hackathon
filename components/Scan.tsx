@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import { DISH } from "@/data";
 import { preparePhoto, scan } from "@/lib/client/api";
 import { currentSlot, mealId } from "@/lib/client/state";
+import { weekday } from "@/lib/date";
 import { db, setKv } from "@/lib/db";
 import { money } from "@/lib/engine/money";
 import type { Match } from "@/lib/sarvam/match";
-import type { Menu, Slot } from "@/lib/types";
+import { SLOTS, type Menu, type Slot } from "@/lib/types";
 import type { AppData } from "./App";
 import { IconScan } from "./Icons";
 
@@ -48,6 +49,8 @@ export default function Scan({
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
+  const [pastedNotice, setPastedNotice] = useState("");
+  const [replaceTodayHome, setReplaceTodayHome] = useState(true);
   const [crop, setCrop] = useState([0, 0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -55,20 +58,53 @@ export default function Scan({
   const [order, setOrder] = useState<OrderScan | null>(null);
 
   const cash = money(data.expenses, data.settings, data.today);
+  const isPdf = !!file && (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
+
+  function selectFile(f: File | null, fromPaste = false) {
+    setFile(f);
+    setMenu(null);
+    setOrder(null);
+    setError("");
+    setPastedNotice(fromPaste && f ? `Pasted "${f.name || "clipboard-image.png"}" from clipboard.` : "");
+    if (!f || f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")) {
+      setPreview("");
+    } else {
+      setPreview(URL.createObjectURL(f));
+    }
+  }
 
   useEffect(() => {
     if (!preview) return;
     return () => URL.revokeObjectURL(preview);
   }, [preview]);
 
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith("image/") || item.type === "application/pdf") {
+          const f = item.getAsFile();
+          if (f) {
+            e.preventDefault();
+            selectFile(f, true);
+            return;
+          }
+        }
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, []);
+
   async function run() {
     if (!file) return;
     setBusy(true);
     setError("");
     try {
-      const photo = await preparePhoto(file, crop[0]!, crop[1]!);
-      if (type === "menu") setMenu(await scan<MenuScan>("menu", photo, data.sample));
-      else setOrder(await scan<OrderScan>("order", photo, data.sample));
+      const payload = await preparePhoto(file, isPdf ? 0 : crop[0]!, isPdf ? 0 : crop[1]!);
+      if (type === "menu") setMenu(await scan<MenuScan>("menu", payload, data.sample));
+      else setOrder(await scan<OrderScan>("order", payload, data.sample));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -77,8 +113,28 @@ export default function Scan({
 
   async function saveMenu() {
     const out: Menu = {};
-    for (const r of menu!.rows) (out[r.day] ??= {})[r.slot] = r.dishes.flatMap((d) => (d.dishId ? [d.dishId] : []));
+    for (const r of menu!.rows) {
+      const matched = r.dishes.flatMap((d) => (d.dishId ? [d.dishId] : []));
+      if (matched.length) {
+        (out[r.day] ??= {})[r.slot] = matched;
+      }
+    }
     await setKv("menu", out);
+    await setKv("menuUpdatedAt", Date.now());
+    if (data.sample) {
+      await setKv("sample", false);
+    }
+    // Refresh today's home page items immediately so the newly scanned mess menu appears on Today.
+    if (replaceTodayHome) {
+      const todayDow = weekday(data.today);
+      const todaySlots = out[todayDow];
+      for (const sl of SLOTS) {
+        if (!todaySlots || (todaySlots[sl] && todaySlots[sl]!.length > 0)) {
+          await db.meals.delete(mealId(data.today, sl));
+        }
+      }
+    }
+    onBalanceUpdated?.("Mess menu saved. Home page meal items are now updated.");
     done();
   }
 
@@ -112,28 +168,40 @@ export default function Scan({
       <section className="ink-panel space-y-3">
         <div className="flex items-center gap-2">
           <IconScan size={20} className="text-[#FF1E2D]" />
-          <h2 className="font-hud text-lg font-black uppercase tracking-wider text-[#F8F8FA]">
-            {type === "menu" ? "Scan Mess Menu" : "Scan Order / Bill"}
+          <h2 className="cyber-title text-xl text-[#F8F8FA]">
+            {type === "menu" ? "Scan Mess Menu (Image or PDF)" : "Scan Order / Bill"}
           </h2>
         </div>
         <p className="text-xs text-[#A2A2B2]">
-          The photo goes to Sarvam Document AI for extraction. We do not store your image.
+          Upload a photo or PDF (up to 4 MB), or press <span className="font-mono text-[#F8F8FA]">Ctrl+V</span> to paste a screenshot directly. Sent to Sarvam Document AI and never stored.
         </p>
 
         <input
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,application/pdf,.pdf"
           className="hud-field py-2.5 text-xs file:mr-3 file:rounded file:border-0 file:bg-[#FF1E2D] file:px-3 file:py-1.5 file:font-hud file:text-xs file:font-bold file:uppercase file:text-[#070709]"
-          onChange={(e) => {
-            const f = e.target.files?.[0] ?? null;
-            setFile(f);
-            setMenu(null);
-            setOrder(null);
-            setPreview(f ? URL.createObjectURL(f) : "");
-          }}
+          onChange={(e) => selectFile(e.target.files?.[0] ?? null)}
         />
 
-        {preview && (
+        {pastedNotice && (
+          <p className="rounded border border-[#FF1E2D]/40 bg-[#FF1E2D]/10 px-3 py-1.5 font-mono text-[11px] text-[#F8F8FA]">
+            {pastedNotice}
+          </p>
+        )}
+
+        {isPdf && file && (
+          <div className="flex items-center justify-between rounded border border-[#FF1E2D]/60 bg-[#070709] px-3.5 py-3">
+            <div className="min-w-0">
+              <p className="font-hud text-xs font-bold uppercase tracking-wider text-[#FF1E2D]">PDF MENU READY</p>
+              <p className="truncate font-mono text-xs text-[#F8F8FA]">{file.name}</p>
+            </div>
+            <span className="shrink-0 rounded border border-[#353545] px-2 py-0.5 font-mono text-[11px] text-[#A2A2B2]">
+              {Math.max(1, Math.round(file.size / 1024))} KB
+            </span>
+          </div>
+        )}
+
+        {preview && !isPdf && (
           <div className="space-y-2.5">
             {type === "order" && (
               <p className="text-xs text-[#FF1E2D]">
@@ -161,7 +229,7 @@ export default function Scan({
         )}
 
         <button className="btn-crimson w-full" disabled={!file || busy} onClick={run}>
-          {busy ? "Reading photo with Sarvam..." : data.t.read}
+          {busy ? `Reading ${isPdf ? "PDF" : "photo"} with Sarvam...` : data.t.read}
         </button>
 
         {error && (
@@ -196,8 +264,17 @@ export default function Scan({
               </div>
             </div>
           ))}
+          <label className="flex items-center gap-2 rounded border border-[#24242F] bg-[#070709] px-3 py-2 text-xs text-[#F8F8FA]">
+            <input
+              type="checkbox"
+              checked={replaceTodayHome}
+              onChange={(e) => setReplaceTodayHome(e.target.checked)}
+              className="h-4 w-4 accent-[#FF1E2D]"
+            />
+            Update today&apos;s home page meal items immediately after saving
+          </label>
           <button className="btn-crimson w-full" onClick={saveMenu}>
-            {data.t.saveMenu}
+            {data.t.saveMenu} &amp; Update Home Page
           </button>
         </section>
       )}

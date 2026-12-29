@@ -83,7 +83,7 @@ export interface PendingUpiPayment {
 
 export interface AppNotification {
   id: string;
-  kind: "target_missed" | "weekly_goal" | "monthly_goal" | "upi_bill" | "balance_update";
+  kind: "target_missed" | "weekly_goal" | "monthly_goal" | "upi_bill" | "balance_update" | "gym_crosscheck";
   title: string;
   body: string;
   date: string;
@@ -94,6 +94,8 @@ export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+  imageDataUrl?: string;
+  imageName?: string;
   createdAt: number;
   source?: "sarvam" | "offline" | "safety";
 }
@@ -142,6 +144,38 @@ export interface MealLog {
 }
 export interface Expense { id: string; date: string; amount: number; label: string }
 export type SessionType = "upper" | "legs" | "full" | "arms";
+export type BodyPart = "chest" | "back" | "legs" | "shoulders" | "arms" | "core" | "cardio";
+
+export interface ScheduledExercise {
+  id: string;
+  name: string;
+  bodyPart: BodyPart;
+  sets: number;
+  reps: string;
+  minutes: number;
+}
+
+export interface DayGymPlan {
+  day: number;
+  label: string;
+  focus: BodyPart[];
+  isRest?: boolean;
+  exercises: ScheduledExercise[];
+}
+
+export interface WeeklyGymSchedule {
+  customized: boolean;
+  updatedAt?: number;
+  days: Record<number, DayGymPlan>;
+}
+
+export interface GymCrossCheck {
+  date: string;
+  checkedIds: string[];
+  status: "done" | "partial" | "skipped";
+  completedAt: number;
+}
+
 export interface GymSession {
   id: string;
   date: string;

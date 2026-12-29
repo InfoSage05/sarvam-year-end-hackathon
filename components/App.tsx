@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { DISH, TABLE } from "@/data";
+import { getDayGymPlan } from "@/data/exercises";
 import { DEFAULT_SETTINGS } from "@/data/sample";
 import { subscribeCoachSpeaking } from "@/lib/client/api";
 import { getRememberedUser, logoutUser } from "@/lib/client/auth";
@@ -10,11 +11,12 @@ import { ensureSessions, syncPush } from "@/lib/client/reminders";
 import { loadSample } from "@/lib/client/sample";
 import { daySummary, isoDate } from "@/lib/client/state";
 import { clearPendingUpiPayment, readPendingUpiPayment } from "@/lib/client/upi";
+import { weekday } from "@/lib/date";
 import { allKv, db, setKv, type Kv } from "@/lib/db";
 import { buildTargetNotifications, sanitizeGoals } from "@/lib/engine/goals";
 import { mid } from "@/lib/engine/nutrition";
 import { computeProgression } from "@/lib/engine/progression";
-import type { Expense, GymSession, MealLog, PendingUpiPayment, Settings as S, UserAccount } from "@/lib/types";
+import type { Expense, GymCrossCheck, GymSession, MealLog, PendingUpiPayment, Settings as S, UserAccount } from "@/lib/types";
 import { messages, type Messages } from "@/messages";
 import { AuthGate } from "./AuthGate";
 import { Chat } from "./Chat";
@@ -46,6 +48,7 @@ import Settings from "./Settings";
 import Today from "./Today";
 import { CyberBackdrop } from "./CyberBackdrop";
 import { CyberScrambleText, TabWebStrikeOverlay } from "./CyberTransition";
+import { GymCrossCheckModal } from "./GymCrossCheckModal";
 import { UpiBillModal } from "./UpiBillModal";
 import { WebCoach } from "./WebCoach";
 import Week from "./Week";
@@ -70,6 +73,8 @@ export default function App() {
   const [toast, setToast] = useState<string>("");
   const [coachSpeaking, setCoachSpeaking] = useState(false);
   const [motionBg, setMotionBg] = useState(true);
+  const [eodGymOpen, setEodGymOpen] = useState(false);
+  const eodPrompted = useRef(false);
   const notifiedIds = useRef<Set<string>>(new Set());
 
   const state = useLiveQuery(async () => ({
@@ -167,6 +172,22 @@ export default function App() {
       }
     }
   }, [activeAlerts]);
+
+  useEffect(() => {
+    if (!started || !today || eodPrompted.current) return;
+    const hour = new Date().getHours();
+    const plan = getDayGymPlan(state?.kv.gymSchedule, weekday(today));
+    const existing = state?.kv.gymCrossChecks?.[today];
+    if (hour >= 20 && !plan.isRest && plan.exercises.length > 0 && !existing) {
+      eodPrompted.current = true;
+      setEodGymOpen(true);
+      void dispatchLocalNotification(
+        "End-of-Day Gym Cross-Check",
+        `Did you complete today's ${plan.label} exercises?`,
+        `gym-eod-${today}`,
+      );
+    }
+  }, [started, today, state?.kv.gymSchedule, state?.kv.gymCrossChecks]);
 
   if (!state || !today || !authChecked) {
     return (
@@ -304,6 +325,25 @@ export default function App() {
   async function dismissAlert(id: string) {
     const prev = state?.kv.dismissedAlerts ?? [];
     await setKv("dismissedAlerts", Array.from(new Set([...prev, id])));
+  }
+
+  async function saveEodGymCrossCheck(check: GymCrossCheck) {
+    const nextMap = { ...(data.gymCrossChecks ?? {}), [today]: check };
+    await setKv("gymCrossChecks", nextMap);
+    const plan = getDayGymPlan(data.gymSchedule, weekday(today));
+    const currentSession = data.sessions.find((s) => s.date === today && s.status !== "skipped");
+    const mins = plan.exercises.filter((e) => check.checkedIds.includes(e.id)).reduce((sum, e) => sum + e.minutes, 0);
+    if (check.status === "done" || check.status === "partial") {
+      await db.sessions.put(
+        currentSession
+          ? { ...currentSession, status: "done", minutes: Math.max(15, mins), setsDone: check.checkedIds.length }
+          : { id: `${today}-gym`, date: today, type: "full", status: "done", minutes: Math.max(15, mins), setsDone: check.checkedIds.length },
+      );
+      setToast(`Gym cross-check saved (${check.checkedIds.length}/${plan.exercises.length} exercises done).`);
+    } else {
+      if (currentSession) await db.sessions.put({ ...currentSession, status: "skipped" });
+      setToast("Marked today as rest / skipped.");
+    }
   }
 
   async function signOut() {
@@ -592,6 +632,17 @@ export default function App() {
           onSaveBill={saveUpiBill}
           onOpenScan={() => setView("order")}
           onClose={() => setPendingUpi(null)}
+        />
+      )}
+
+      {/* END-OF-DAY GYM CROSS-CHECK MODAL */}
+      {eodGymOpen && (
+        <GymCrossCheckModal
+          today={today}
+          plan={getDayGymPlan(data.gymSchedule, weekday(today))}
+          existing={data.gymCrossChecks?.[today]}
+          onSave={saveEodGymCrossCheck}
+          onClose={() => setEodGymOpen(false)}
         />
       )}
 

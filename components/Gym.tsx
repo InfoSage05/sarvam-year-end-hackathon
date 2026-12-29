@@ -1,14 +1,27 @@
 "use client";
 import { useEffect, useState } from "react";
-import { WORKOUTS } from "@/data/exercises";
+import {
+  BODY_PART_EXERCISES,
+  BODY_PART_LABELS,
+  DEFAULT_WEEKLY_GYM_SCHEDULE,
+  getDayGymPlan,
+  getWeeklyGymSchedule,
+  planTotalMinutes,
+} from "@/data/exercises";
 import { applyActions } from "@/lib/actions/apply";
-import { db } from "@/lib/db";
-import { addDays } from "@/lib/date";
 import { niceDate } from "@/lib/client/format";
+import { addDays, weekday } from "@/lib/date";
+import { db, setKv } from "@/lib/db";
 import { burned, moveMissed } from "@/lib/engine/gym";
+import type { BodyPart, GymCrossCheck, GymSession, ScheduledExercise } from "@/lib/types";
 import type { AppData } from "./App";
-import type { GymSession } from "@/lib/types";
-import { IconCheck, IconDumbbell, IconFlame } from "./Icons";
+import { CyberScrambleText } from "./CyberTransition";
+import { GymCrossCheckModal } from "./GymCrossCheckModal";
+import { IconBolt, IconCheck, IconDumbbell, IconFlame } from "./Icons";
+import { WebCoach } from "./WebCoach";
+
+const DAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const BODY_PARTS: BodyPart[] = ["chest", "back", "legs", "shoulders", "arms", "core", "cardio"];
 
 const act = (type: "start_session" | "finish_session" | "skip_session", s: GymSession) =>
   applyActions([{ type, day: null, slot: null, dishId: null, qty: null, mode: null, amount: null, label: null, time: null, sessionType: s.type }]);
@@ -24,6 +37,18 @@ export default function Gym({ data }: { data: AppData }) {
   const next = sorted.find((s) => s.date > today && s.status === "planned");
   const shown = current ?? next;
 
+  const todayDow = weekday(today);
+  const [selectedDay, setSelectedDay] = useState<number>(todayDow);
+  const [selectedPart, setSelectedPart] = useState<BodyPart>("chest");
+  const [editing, setEditing] = useState(false);
+  const [crossCheckOpen, setCrossCheckOpen] = useState(false);
+
+  const schedule = getWeeklyGymSchedule(data.gymSchedule);
+  const dayPlan = getDayGymPlan(schedule, selectedDay);
+  const todayPlan = getDayGymPlan(schedule, todayDow);
+  const todayCheck = data.gymCrossChecks?.[today];
+  const checkedToday = new Set(todayCheck?.checkedIds ?? []);
+
   const [elapsedMin, setElapsedMin] = useState(0);
   useEffect(() => {
     if (!shown?.startedAt || shown.status !== "planned") return setElapsedMin(0);
@@ -34,6 +59,93 @@ export default function Gym({ data }: { data: AppData }) {
   }, [shown?.startedAt, shown?.status]);
 
   const doneThisWeek = sorted.filter((s) => s.status === "done" && s.date > addDays(today, -7) && s.date <= today).length;
+
+  async function saveDayPlan(nextDayPlan: typeof dayPlan) {
+    const nextSchedule = {
+      customized: true,
+      updatedAt: Date.now(),
+      days: { ...schedule.days, [selectedDay]: nextDayPlan },
+    };
+    await setKv("gymSchedule", nextSchedule);
+  }
+
+  async function addExerciseToDay(ex: ScheduledExercise) {
+    if (dayPlan.exercises.some((x) => x.id === ex.id)) return;
+    const focus = dayPlan.focus.includes(ex.bodyPart) ? dayPlan.focus : [...dayPlan.focus, ex.bodyPart];
+    await saveDayPlan({
+      ...dayPlan,
+      isRest: false,
+      focus,
+      exercises: [...dayPlan.exercises, ex],
+    });
+  }
+
+  async function removeExerciseFromDay(id: string) {
+    await saveDayPlan({
+      ...dayPlan,
+      exercises: dayPlan.exercises.filter((x) => x.id !== id),
+    });
+  }
+
+  async function updateExerciseField(id: string, patch: Partial<ScheduledExercise>) {
+    await saveDayPlan({
+      ...dayPlan,
+      exercises: dayPlan.exercises.map((x) => (x.id === id ? { ...x, ...patch } : x)),
+    });
+  }
+
+  async function resetSchedule() {
+    await setKv("gymSchedule", DEFAULT_WEEKLY_GYM_SCHEDULE);
+    setEditing(false);
+  }
+
+  async function saveCrossCheck(check: GymCrossCheck) {
+    const nextMap = { ...(data.gymCrossChecks ?? {}), [today]: check };
+    await setKv("gymCrossChecks", nextMap);
+    const totalMins = todayPlan.exercises
+      .filter((e) => check.checkedIds.includes(e.id))
+      .reduce((sum, e) => sum + e.minutes, 0);
+    if (check.status === "done" || check.status === "partial") {
+      if (current) {
+        await db.sessions.put({
+          ...current,
+          status: "done",
+          minutes: Math.max(15, totalMins),
+          setsDone: check.checkedIds.length,
+        });
+      } else {
+        await db.sessions.put({
+          id: `${today}-gym`,
+          date: today,
+          type: "full",
+          status: "done",
+          minutes: Math.max(15, totalMins),
+          setsDone: check.checkedIds.length,
+        });
+      }
+    } else if (check.status === "skipped" && current) {
+      await db.sessions.put({ ...current, status: "skipped" });
+    }
+  }
+
+  async function toggleTodayExercise(exId: string) {
+    if (selectedDay !== todayDow) return;
+    const nextIds = checkedToday.has(exId)
+      ? [...checkedToday].filter((id) => id !== exId)
+      : [...checkedToday, exId];
+    const status: GymCrossCheck["status"] =
+      nextIds.length >= todayPlan.exercises.length && todayPlan.exercises.length > 0
+        ? "done"
+        : nextIds.length > 0
+          ? "partial"
+          : "skipped";
+    await saveCrossCheck({
+      date: today,
+      checkedIds: nextIds,
+      status,
+      completedAt: Date.now(),
+    });
+  }
 
   return (
     <div className="mm-system-enter space-y-4">
@@ -63,93 +175,259 @@ export default function Gym({ data }: { data: AppData }) {
         </section>
       )}
 
-      {/* Active / Next Session Hero Card */}
-      {shown ? (
-        <section className="mm-border-beam">
-          <div className="hud-scanlines space-y-4 p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--mm-magenta)]">
-                  {settings.place.toUpperCase()} SESSION // {day(shown.date).toUpperCase()}
-                </p>
-                <h2 className="mt-0.5 flex items-center gap-2 font-hud text-2xl font-bold uppercase tracking-wide text-white">
-                  <IconDumbbell size={22} className="text-[var(--mm-lime)]" />
-                  {NAME[shown.type]}
-                  {shown.status === "done" && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-[var(--mm-lime)]/50 bg-[var(--mm-lime)]/15 px-2 py-0.5 font-mono text-xs text-[var(--mm-lime)]">
-                      <IconCheck size={13} /> DONE
-                    </span>
-                  )}
-                </h2>
-              </div>
-
-              <div className="rounded-xl border border-[var(--mm-border-strong)] bg-[var(--mm-bg-void)] px-3 py-1.5 text-right">
-                <p className="font-mono text-sm font-bold text-[var(--mm-lime)]">{doneThisWeek}/{settings.gymDays}</p>
-                <p className="font-hud text-[10px] uppercase tracking-wider text-[var(--mm-text-muted)]">This Week</p>
+      {/* AUTOMATIC WEEKLY GYM PLANNER + BODY-PART SUGGESTIONS */}
+      <section className="mm-border-beam">
+        <div className="hud-scanlines space-y-4 p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-widest text-[#FF1E2D]">
+                {schedule.customized ? "CUSTOM GYM SCHEDULE" : "AUTO DAILY GYM PLAN (RUNS EVERY WEEK)"}
+              </p>
+              <h2 className="cyber-title mt-0.5 flex items-center gap-2 text-2xl text-white">
+                <IconDumbbell size={22} className="mm-icon-bob text-[#FF1E2D]" />
+                <CyberScrambleText text={dayPlan.label} />
+              </h2>
+              <p className="mt-1 font-mono text-xs text-[#A2A2B2]">
+                {DAYS_SHORT[selectedDay]} · {dayPlan.exercises.length} exercises · ~{planTotalMinutes(dayPlan)} min target
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <WebCoach variant="flex" size={58} className="hidden sm:flex" />
+              <div className="rounded-xl border border-[#353545] bg-[#070709] px-3 py-1.5 text-right">
+                <p className="font-mono text-sm font-bold text-[#FF1E2D]">{doneThisWeek}/{settings.gymDays}</p>
+                <p className="font-hud text-[10px] uppercase tracking-wider text-[#A2A2B2]">This Week</p>
               </div>
             </div>
+          </div>
 
-            {shown.startedAt && shown.status === "planned" && (
-              <div className="flex items-center justify-between rounded-xl border border-[var(--mm-lime)]/40 bg-[var(--mm-lime)]/10 px-3.5 py-2.5">
-                <span className="flex items-center gap-2 font-hud text-xs font-bold uppercase tracking-wider text-[var(--mm-lime)]">
-                  <span className="h-2.5 w-2.5 animate-ping rounded-full bg-[var(--mm-lime)]" />
-                  Session Active
-                </span>
-                <span className="font-mono text-sm font-bold text-white">{elapsedMin} min</span>
-              </div>
-            )}
+          {/* 7-Day Selector Strip */}
+          <div className="grid grid-cols-7 gap-1.5">
+            {DAYS_SHORT.map((dLabel, idx) => {
+              const active = selectedDay === idx;
+              const isToday = idx === todayDow;
+              return (
+                <button
+                  key={dLabel}
+                  type="button"
+                  onClick={() => setSelectedDay(idx)}
+                  className={`mm-tap flex flex-col items-center rounded border py-2 font-mono text-[11px] font-bold transition ${
+                    active
+                      ? "border-[#FF1E2D] bg-[#FF1E2D] text-[#070709]"
+                      : isToday
+                        ? "border-[#FF1E2D]/60 bg-[#FF1E2D]/15 text-[#F8F8FA]"
+                        : "border-[#24242F] bg-[#070709] text-[#A2A2B2] hover:border-[#353545]"
+                  }`}
+                >
+                  <span>{dLabel}</span>
+                  {isToday && <span className="mt-0.5 text-[8px] uppercase">NOW</span>}
+                </button>
+              );
+            })}
+          </div>
 
-            <ul className="divide-y divide-[var(--mm-border-subtle)] rounded-xl border border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/75 px-3.5">
-              {WORKOUTS[settings.place][shown.type].map((e) => (
-                <li key={e.name} className="flex items-center justify-between gap-2 py-2.5 text-sm">
-                  <span className="font-medium text-white">{e.name}</span>
-                  <span className="shrink-0 rounded-md border border-[var(--mm-border-strong)] bg-[var(--mm-bg-surface)] px-2.5 py-0.5 font-mono text-xs text-[var(--mm-cyan)]">
-                    {e.sets} × {e.reps}
-                  </span>
+          {/* Active Session Timer */}
+          {shown?.startedAt && shown.status === "planned" && selectedDay === todayDow && (
+            <div className="flex items-center justify-between rounded-xl border border-[#FF1E2D]/50 bg-[#FF1E2D]/10 px-3.5 py-2.5">
+              <span className="flex items-center gap-2 font-hud text-xs font-bold uppercase tracking-wider text-[#FF1E2D]">
+                <span className="h-2.5 w-2.5 animate-ping rounded-full bg-[#FF1E2D]" />
+                Session Active
+              </span>
+              <span className="font-mono text-sm font-bold text-white">{elapsedMin} min</span>
+            </div>
+          )}
+
+          {/* Exercise List for Selected Day */}
+          <ul className="divide-y divide-[#24242F] rounded-xl border border-[#24242F] bg-[#070709]/85 px-3.5">
+            {dayPlan.exercises.map((ex) => {
+              const done = selectedDay === todayDow && checkedToday.has(ex.id);
+              return (
+                <li key={ex.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                  <button
+                    type="button"
+                    onClick={() => toggleTodayExercise(ex.id)}
+                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                  >
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                        done ? "border-[#FF1E2D] bg-[#FF1E2D] text-[#070709]" : "border-[#353545]"
+                      }`}
+                    >
+                      {done && <IconCheck size={13} />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className={`truncate font-semibold ${done ? "text-[#A2A2B2] line-through" : "text-[#F8F8FA]"}`}>
+                        {ex.name}
+                      </p>
+                      <p className="font-mono text-[10px] uppercase text-[#FF1E2D]">
+                        {BODY_PART_LABELS[ex.bodyPart]} · {ex.minutes} min
+                      </p>
+                    </div>
+                  </button>
+
+                  {editing ? (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={1}
+                        max={8}
+                        value={ex.sets}
+                        onChange={(e) => updateExerciseField(ex.id, { sets: Math.max(1, Number(e.target.value)) })}
+                        className="w-12 rounded border border-[#353545] bg-[#111116] px-1.5 py-1 text-center font-mono text-xs text-white"
+                        aria-label="Sets"
+                      />
+                      <span className="font-mono text-xs text-[#A2A2B2]">×</span>
+                      <input
+                        value={ex.reps}
+                        onChange={(e) => updateExerciseField(ex.id, { reps: e.target.value })}
+                        className="w-16 rounded border border-[#353545] bg-[#111116] px-1.5 py-1 text-center font-mono text-xs text-white"
+                        aria-label="Reps"
+                      />
+                      <input
+                        type="number"
+                        min={2}
+                        max={60}
+                        value={ex.minutes}
+                        onChange={(e) => updateExerciseField(ex.id, { minutes: Math.max(2, Number(e.target.value)) })}
+                        className="w-12 rounded border border-[#353545] bg-[#111116] px-1.5 py-1 text-center font-mono text-xs text-[#FF1E2D]"
+                        aria-label="Minutes"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeExerciseFromDay(ex.id)}
+                        className="rounded border border-[#FF1E2D]/50 px-2 py-1 font-mono text-[10px] text-[#FF1E2D]"
+                      >
+                        Del
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="shrink-0 rounded border border-[#353545] bg-[#111116] px-2.5 py-0.5 font-mono text-xs text-[#F8F8FA]">
+                      {ex.sets} × {ex.reps} · {ex.minutes}m
+                    </span>
+                  )}
                 </li>
-              ))}
-            </ul>
+              );
+            })}
+            {dayPlan.exercises.length === 0 && (
+              <li className="py-4 text-center text-xs text-[#A2A2B2]">
+                Rest day. Pick any body-part exercise below to add movements.
+              </li>
+            )}
+          </ul>
 
-            {shown.status === "planned" && shown.date === today && (
-              <div className="flex gap-2.5">
-                {shown.startedAt ? (
-                  <button className="btn-lime flex-1" onClick={() => act("finish_session", shown)}>
-                    <IconCheck size={17} /> {t.finish}
-                  </button>
-                ) : (
-                  <button className="btn-lime flex-1" onClick={() => act("start_session", shown)}>
-                    <IconFlame size={17} /> {t.start}
-                  </button>
-                )}
-                <button className="btn-ghost" onClick={() => act("skip_session", shown)}>
-                  {t.notToday}
+          {/* Action Row: Start/Finish + End-of-Day Cross-Check + Edit Schedule */}
+          <div className="flex flex-wrap gap-2">
+            {shown && shown.status === "planned" && shown.date === today && (
+              shown.startedAt ? (
+                <button className="btn-crimson flex-1 text-xs" onClick={() => act("finish_session", shown)}>
+                  <IconCheck size={16} /> {t.finish}
+                </button>
+              ) : (
+                <button className="btn-crimson flex-1 text-xs" onClick={() => act("start_session", shown)}>
+                  <IconFlame size={16} className="mm-flame-pulse" /> {t.start}
+                </button>
+              )
+            )}
+            <button
+              type="button"
+              onClick={() => setCrossCheckOpen(true)}
+              className="btn-outline-crimson flex-1 text-xs"
+            >
+              <IconCheck size={15} /> End-of-Day Cross-Check ({checkedToday.size}/{todayPlan.exercises.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing((v) => !v)}
+              className="btn-ghost text-xs"
+            >
+              {editing ? "Done Editing" : "Edit Schedule"}
+            </button>
+            {schedule.customized && (
+              <button type="button" onClick={resetSchedule} className="btn-ghost text-xs text-[#FF1E2D]">
+                Reset Auto
+              </button>
+            )}
+          </div>
+
+          {shown?.status === "done" && profile && !profile.condition && (() => {
+            const b = burned(shown.type, profile.weightKg, shown.minutes ?? 0, settings.place);
+            return (
+              <p className="rounded-xl border border-[#FF1E2D]/35 bg-[#FF1E2D]/10 px-3.5 py-2.5 font-mono text-xs text-[#F8F8FA]">
+                {shown.minutes} min · {t.approx} {b.lo}–{b.hi} kcal burned (estimated)
+              </p>
+            );
+          })()}
+
+          <p className="text-xs text-[#767687]">
+            Stop if you feel pain. Stop and seek medical help for chest pain or unusual breathlessness.
+          </p>
+        </div>
+      </section>
+
+      {/* BODY-PART EXERCISE LIBRARY & SUGGESTIONS */}
+      <section className="ink-panel space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-[#FF1E2D]">
+              TARGET BODY-PART SUGGESTIONS
+            </p>
+            <h3 className="cyber-title flex items-center gap-1.5 text-lg text-[#F8F8FA]">
+              <IconBolt size={16} className="mm-icon-zap text-[#FF1E2D]" />
+              Add Exercises For {DAYS_SHORT[selectedDay]}
+            </h3>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {BODY_PARTS.map((bp) => (
+            <button
+              key={bp}
+              type="button"
+              onClick={() => setSelectedPart(bp)}
+              className={`mm-tap rounded-full border px-3 py-1 font-hud text-xs font-bold uppercase tracking-wider ${
+                selectedPart === bp
+                  ? "border-[#FF1E2D] bg-[#FF1E2D] text-[#070709]"
+                  : "border-[#353545] bg-[#070709] text-[#A2A2B2] hover:border-[#FF1E2D] hover:text-[#F8F8FA]"
+              }`}
+            >
+              {BODY_PART_LABELS[bp]}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {BODY_PART_EXERCISES[selectedPart].map((ex) => {
+            const added = dayPlan.exercises.some((x) => x.id === ex.id);
+            return (
+              <div
+                key={ex.id}
+                className="flex items-center justify-between gap-2 rounded-lg border border-[#24242F] bg-[#070709] px-3 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-[#F8F8FA]">{ex.name}</p>
+                  <p className="font-mono text-[10px] text-[#A2A2B2]">
+                    {ex.sets} × {ex.reps} · {ex.minutes} min
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => (added ? removeExerciseFromDay(ex.id) : addExerciseToDay(ex))}
+                  className={`mm-tap shrink-0 rounded border px-2.5 py-1 font-mono text-[10px] font-bold uppercase ${
+                    added
+                      ? "border-[#FF1E2D] bg-[#FF1E2D]/15 text-[#FF1E2D]"
+                      : "border-[#353545] bg-[#111116] text-[#F8F8FA] hover:border-[#FF1E2D]"
+                  }`}
+                >
+                  {added ? "Added ✓" : "+ Add"}
                 </button>
               </div>
-            )}
-
-            {shown.status === "done" && profile && !profile.condition && (() => {
-              const b = burned(shown.type, profile.weightKg, shown.minutes ?? 0, settings.place);
-              return (
-                <p className="rounded-xl border border-[var(--mm-cyan)]/35 bg-[var(--mm-cyan)]/10 px-3.5 py-2.5 font-mono text-xs text-[var(--mm-cyan)]">
-                  {shown.minutes} min · {t.approx} {b.lo}–{b.hi} kcal burned (estimated)
-                </p>
-              );
-            })()}
-
-            <p className="text-xs text-[var(--mm-text-muted)]">
-              Stop if you feel pain. Stop and seek medical help for chest pain or unusual breathlessness.
-            </p>
-          </div>
-        </section>
-      ) : (
-        <section className="hud-card text-center">
-          <p className="text-sm text-[var(--mm-text-secondary)]">No session is planned yet. Check Settings to set your training days.</p>
-        </section>
-      )}
+            );
+          })}
+        </div>
+      </section>
 
       {/* Weekly Schedule Log */}
       <section className="hud-card space-y-2.5">
-        <h3 className="font-hud text-sm font-bold uppercase tracking-wider text-white">Upcoming & Recent Sessions</h3>
+        <h3 className="font-hud text-sm font-bold uppercase tracking-wider text-white">Upcoming &amp; Recent Sessions</h3>
         <div className="divide-y divide-[var(--mm-border-subtle)] text-sm">
           {sorted.filter((s) => s.date >= addDays(today, -7)).slice(0, 8).map((s) => (
             <div key={s.id} className="flex items-center justify-between py-2.5">
@@ -173,6 +451,16 @@ export default function Gym({ data }: { data: AppData }) {
           ))}
         </div>
       </section>
+
+      {crossCheckOpen && (
+        <GymCrossCheckModal
+          today={today}
+          plan={todayPlan}
+          existing={todayCheck}
+          onSave={saveCrossCheck}
+          onClose={() => setCrossCheckOpen(false)}
+        />
+      )}
     </div>
   );
 }

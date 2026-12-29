@@ -3,6 +3,7 @@ import Dexie, { type Table } from "dexie";
 import type {
   Expense,
   GoalConfig,
+  GymCrossCheck,
   GymSession,
   MealLog,
   Menu,
@@ -10,6 +11,7 @@ import type {
   Settings,
   UpiConfig,
   UserAccount,
+  WeeklyGymSchedule,
 } from "@/lib/types";
 
 export class Db extends Dexie {
@@ -42,6 +44,7 @@ export const db = new Db();
 export interface Kv {
   profile: Profile;
   menu: Menu;
+  menuUpdatedAt: number;
   settings: Settings;
   sample: boolean;
   prices: Record<string, number>;
@@ -52,6 +55,8 @@ export interface Kv {
   goals: GoalConfig;
   upi: UpiConfig;
   dismissedAlerts: string[];
+  gymSchedule: WeeklyGymSchedule;
+  gymCrossChecks: Record<string, GymCrossCheck>;
 }
 
 export const setKv = <K extends keyof Kv>(key: K, value: Kv[K]) => db.kv.put({ key, value });

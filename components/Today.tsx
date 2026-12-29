@@ -12,6 +12,7 @@ import { planHome, planOutside, type Plan } from "@/lib/engine/planner";
 import { computeProgression } from "@/lib/engine/progression";
 import { SLOTS, type LogItem, type Slot } from "@/lib/types";
 import type { AppData } from "./App";
+import { FoodMapPanel } from "./FoodMapPanel";
 import { IconBolt, IconChat, IconCheck, IconCompass, IconMic, IconScan } from "./Icons";
 import { WebCoach } from "./WebCoach";
 
@@ -42,7 +43,7 @@ export default function Today({
 
   const source = logged && !logged.skipped ? logged.items : menuItems(menu, today, slot, meals);
   const key = JSON.stringify(source);
-  useEffect(() => setDraft(JSON.parse(key)), [key, slot, today]);
+  useEffect(() => setDraft(JSON.parse(key)), [key, slot, today, data.menuUpdatedAt]);
   const yesterday = meals.find((m) => m.id === mealId(addDays(today, -1), slot) && !m.skipped);
 
   useEffect(() => {
@@ -319,10 +320,24 @@ export default function Today({
             )}
           </div>
 
-          <button className="btn-ghost w-full text-xs uppercase tracking-wider" onClick={() => setOutside(!outside)}>
-            <IconCompass size={17} className="text-[#FF1E2D]" /> {t.notMess}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-ghost flex-1 text-xs uppercase tracking-wider" onClick={() => setOutside(!outside)}>
+              <IconCompass size={17} className="text-[#FF1E2D]" /> {t.notMess}
+            </button>
+            <button className="btn-ghost text-xs uppercase tracking-wider" onClick={() => go("scan")}>
+              <IconScan size={16} className="text-[#FF1E2D]" /> Upload Menu PDF/Img
+            </button>
+          </div>
         </section>
+
+        {/* NEARBY NUTRIENT & NIGHT CANTEEN RADAR MAP */}
+        <FoodMapPanel
+          proteinGap={s.gap}
+          safeToday={s.money.safeToday}
+          diet={profile?.diet}
+          allergies={profile?.allergies}
+          college={profile?.college}
+        />
 
         {/* EAT OUTSIDE PANEL */}
         {outside && (
