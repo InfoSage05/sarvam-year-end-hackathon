@@ -10,6 +10,12 @@ export interface Range { lo: number; hi: number }
 export interface Nutrients { kcal: number; protein: number; fibre: number; iron: number; calcium: number }
 export interface NutrientRange { kcal: Range; protein: Range; fibre: Range; iron: Range; calcium: Range }
 
+export interface ProfileSocials {
+  instagram?: string;
+  x?: string;
+  discord?: string;
+}
+
 export interface Profile {
   adult: boolean;
   sex: "male" | "female";
@@ -24,9 +30,17 @@ export interface Profile {
   equipment: Equipment;
   /** Pregnant, kidney disease, diabetes, medical diet or past eating disorder. */
   condition: boolean;
+  /** Optional personalization fields for the Profile & Progression HUD. */
+  displayName?: string;
+  handle?: string;
+  college?: string;
+  hostel?: string;
+  avatarId?: string;
+  socials?: ProfileSocials;
 }
 
 export type Allergen = "milk" | "egg" | "peanut" | "soy" | "gluten" | "fish" | "nuts";
+export const ALLERGENS: Allergen[] = ["milk", "egg", "peanut", "soy", "gluten", "fish", "nuts"];
 
 export interface Ingredient {
   id: string;

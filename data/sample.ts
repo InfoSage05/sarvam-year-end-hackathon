@@ -11,5 +11,23 @@ export const SAMPLE_MENU: Menu = Object.fromEntries(
     dinner: ["roti", "rice", ...dinner[day]!],
   }]),
 );
-export const SAMPLE_PROFILE: Profile = { adult: true, sex: "male", age: 20, heightCm: 172, weightKg: 68, activity: "moderate", goal: "strength", diet: "egg", allergies: [], blocked: [], equipment: "kettle", condition: false };
+export const SAMPLE_PROFILE: Profile = {
+  adult: true,
+  sex: "male",
+  age: 20,
+  heightCm: 172,
+  weightKg: 68,
+  activity: "moderate",
+  goal: "strength",
+  diet: "egg",
+  allergies: [],
+  blocked: [],
+  equipment: "kettle",
+  condition: false,
+  displayName: "Aarav Sharma",
+  handle: "HOSTEL_VANGUARD",
+  college: "Campus Engineering",
+  hostel: "Block C · Room 204",
+  avatarId: "monarch",
+};
 export const DEFAULT_SETTINGS: Settings = { lang: "en", monthlyMoney: 3000, gymDays: 3, gymTime: "18:00", nightTime: "21:30", place: "gym" };

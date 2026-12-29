@@ -53,7 +53,11 @@ export function weekHabit(today: string, data: Parameters<typeof daySummary>[1])
       date,
       full: ["breakfast", "lunch", "dinner"].every((s) => slots.has(s as Slot)),
       protein: mid(n.protein), kcal: mid(n.kcal),
-      produce: meals.some((m) => m.items.some((i) => DISH.get(i.dishId)?.ingredients.some(([x]) => ["banana", "guava", "apple", "papaya", "orange", "mixed-veg", "spinach", "cauliflower"].includes(x)) || i.dishId === "salad")),
+      produce: meals.some((m) => !m.skipped && m.items.some((i) => {
+        const d = DISH.get(i.dishId);
+        if (!d) return false;
+        return d.kind === "fruit" || i.dishId === "salad" || /dal|sambar|chole|rajma/.test(i.dishId) || d.ingredients.some(([x]) => ["banana", "guava", "apple", "papaya", "orange", "watermelon", "amla", "mixed-veg", "spinach", "cauliflower", "dal", "chana", "rajma"].includes(x));
+      })),
     };
   });
   const settings = data.settings ?? DEFAULT_SETTINGS;
