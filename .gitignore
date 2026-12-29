@@ -9,3 +9,6 @@ next-env.d.ts
 *.docx
 evals/private/
 *.tar.gz
+
+.vercel
+.env*
