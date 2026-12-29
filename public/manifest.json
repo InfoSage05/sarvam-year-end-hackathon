@@ -1,7 +1,7 @@
 {
   "name": "MessMacro",
   "short_name": "MessMacro",
-  "description": "Cyberpunk food, money and gym command HUD for hostel and PG life",
+  "description": "Food, money and gym command HUD for hostel and PG life",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",

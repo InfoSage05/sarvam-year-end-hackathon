@@ -10,10 +10,19 @@ interface EssentialPick {
   spotType: string;
   searchTerm: string;
   estPrice: string;
-  x: number;
-  y: number;
+  dLat: number;
+  dLon: number;
   distance: string;
 }
+
+const CAMPUS_PRESETS: Array<{ label: string; lat: number; lon: number }> = [
+  { label: "Delhi / IITD", lat: 28.5459, lon: 77.1926 },
+  { label: "Bengaluru / IISc", lat: 13.0219, lon: 77.5671 },
+  { label: "Mumbai / IITB", lat: 19.1334, lon: 72.9133 },
+  { label: "Chennai / IITM", lat: 12.9915, lon: 80.2337 },
+  { label: "Kharagpur / IITKGP", lat: 22.3149, lon: 87.3105 },
+  { label: "Hyderabad / IIITH", lat: 17.4455, lon: 78.3489 },
+];
 
 function buildEssentialPicks(proteinGap: number, diet: Diet, allergies: string[], nightMode: boolean): EssentialPick[] {
   const noDairy = diet === "vegan" || allergies.includes("milk");
@@ -31,8 +40,8 @@ function buildEssentialPicks(proteinGap: number, diet: Diet, allergies: string[]
         spotType: "Night Canteen",
         searchTerm: "night canteen near me",
         estPrice: "₹40–₹90",
-        x: 28,
-        y: 34,
+        dLat: 0.0014,
+        dLon: -0.0018,
         distance: "~150m",
       },
       {
@@ -42,8 +51,8 @@ function buildEssentialPicks(proteinGap: number, diet: Diet, allergies: string[]
         spotType: "Open Late Restaurant",
         searchTerm: "late night restaurant open now",
         estPrice: "₹70–₹140",
-        x: 72,
-        y: 30,
+        dLat: 0.0028,
+        dLon: 0.0031,
         distance: "~450m",
       },
     );
@@ -58,8 +67,8 @@ function buildEssentialPicks(proteinGap: number, diet: Diet, allergies: string[]
         spotType: "Egg & Tea Stall",
         searchTerm: "boiled eggs stall near me",
         estPrice: "₹25–₹60",
-        x: 64,
-        y: 66,
+        dLat: -0.0016,
+        dLon: 0.0021,
         distance: "~250m",
       });
     }
@@ -71,8 +80,8 @@ function buildEssentialPicks(proteinGap: number, diet: Diet, allergies: string[]
         spotType: "Local Dairy",
         searchTerm: "dairy shop paneer curd milk",
         estPrice: "₹35–₹90",
-        x: 34,
-        y: 68,
+        dLat: -0.0022,
+        dLon: -0.0015,
         distance: "~300m",
       });
     }
@@ -84,8 +93,8 @@ function buildEssentialPicks(proteinGap: number, diet: Diet, allergies: string[]
         spotType: "Kirana / Grocery",
         searchTerm: "grocery store soya chunks",
         estPrice: "₹20–₹55",
-        x: 80,
-        y: 58,
+        dLat: 0.0021,
+        dLon: 0.0029,
         distance: "~400m",
       });
     }
@@ -97,8 +106,8 @@ function buildEssentialPicks(proteinGap: number, diet: Diet, allergies: string[]
         spotType: "General Store",
         searchTerm: "roasted chana peanuts shop",
         estPrice: "₹20–₹45",
-        x: 20,
-        y: 56,
+        dLat: -0.0011,
+        dLon: -0.0024,
         distance: "~200m",
       });
     }
@@ -112,8 +121,8 @@ function buildEssentialPicks(proteinGap: number, diet: Diet, allergies: string[]
       spotType: "Fruit Vendor",
       searchTerm: "fruit shop near me",
       estPrice: "₹25–₹50",
-      x: 52,
-      y: 26,
+      dLat: 0.0019,
+      dLon: 0.0008,
       distance: "~220m",
     });
   }
@@ -125,8 +134,8 @@ function buildEssentialPicks(proteinGap: number, diet: Diet, allergies: string[]
       spotType: "Fresh Produce",
       searchTerm: "sprouts vegetable stall near me",
       estPrice: "₹20–₹40",
-      x: 78,
-      y: 72,
+      dLat: -0.0024,
+      dLon: 0.0016,
       distance: "~350m",
     });
   }
@@ -155,9 +164,10 @@ export function FoodMapPanel({
 }) {
   const [hour, setHour] = useState(14);
   const [nightMode, setNightMode] = useState(false);
-  const [area, setArea] = useState(college || "");
-  const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
-  const [locStatus, setLocStatus] = useState("");
+  const [area, setArea] = useState(college || "Delhi / IITD");
+  const [coords, setCoords] = useState<{ lat: number; lon: number }>({ lat: 28.5459, lon: 77.1926 });
+  const [zoomSpan, setZoomSpan] = useState(0.012);
+  const [locStatus, setLocStatus] = useState("Real street map active · Lock GPS or pick a campus");
   const [selectedId, setSelectedId] = useState<string>("");
   const [copiedId, setCopiedId] = useState<string>("");
 
@@ -172,26 +182,34 @@ export function FoodMapPanel({
   const picks = buildEssentialPicks(proteinGap, diet, allergies, nightMode);
   const activePick = picks.find((p) => p.id === selectedId) ?? picks[0]!;
 
+  const markerLat = coords.lat + activePick.dLat;
+  const markerLon = coords.lon + activePick.dLon;
+  const minLon = (markerLon - zoomSpan).toFixed(5);
+  const minLat = (markerLat - zoomSpan * 0.72).toFixed(5);
+  const maxLon = (markerLon + zoomSpan).toFixed(5);
+  const maxLat = (markerLat + zoomSpan * 0.72).toFixed(5);
+
+  const realMapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${minLon}%2C${minLat}%2C${maxLon}%2C${maxLat}&layer=mapnik&marker=${markerLat.toFixed(5)}%2C${markerLon.toFixed(5)}`;
+
   function locateMe() {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setLocStatus("GPS not available. Type your campus or hostel area.");
+      setLocStatus("GPS not available. Pick a campus preset below.");
       return;
     }
-    setLocStatus("Locking GPS coordinates...");
+    setLocStatus("Locking live GPS coordinates...");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-        setLocStatus(`GPS locked (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`);
+        setArea("My Live GPS");
+        setLocStatus(`Live GPS locked (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`);
       },
-      () => setLocStatus("Location permission blocked. Enter your campus or area below."),
+      () => setLocStatus("Location permission blocked. Pick a campus preset below."),
       { timeout: 8000 },
     );
   }
 
   async function copySearch(id: string, query: string) {
-    const full = `${query}${area.trim() ? ` near ${area.trim()}` : ""}${
-      coords ? ` (${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)})` : ""
-    }`;
+    const full = `${query}${area.trim() ? ` near ${area.trim()}` : ""} (${markerLat.toFixed(4)}, ${markerLon.toFixed(4)})`;
     try {
       await navigator.clipboard.writeText(full);
       setCopiedId(id);
@@ -206,7 +224,7 @@ export function FoodMapPanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-widest text-[#FF1E2D]">
-            {nightMode ? "NIGHT RADAR ACTIVE (8 PM+ / SKIP MESS)" : "NUTRIENT SUPPLY RADAR MAP"}
+            {nightMode ? "NIGHT RADAR ACTIVE (8 PM+ / SKIP MESS)" : "LIVE NUTRIENT SUPPLY MAP"}
           </p>
           <h3 className="cyber-title flex items-center gap-2 text-lg text-[#F8F8FA]">
             <IconCompass size={18} className="mm-icon-bob text-[#FF1E2D]" />
@@ -226,67 +244,78 @@ export function FoodMapPanel({
         </button>
       </div>
 
-      {/* GPS + Campus / Area Controls */}
-      <div className="flex flex-wrap gap-2">
+      {/* GPS + Campus Area Presets */}
+      <div className="flex flex-wrap items-center gap-2">
         <input
           value={area}
           onChange={(e) => setArea(e.target.value)}
           placeholder="Enter campus, hostel, or area name..."
-          className="hud-field min-w-[180px] flex-1 text-xs"
+          className="hud-field min-w-[160px] flex-1 text-xs"
         />
         <button type="button" onClick={locateMe} className="btn-outline-crimson px-3 py-2 text-xs">
           Lock GPS
         </button>
       </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {CAMPUS_PRESETS.map((c) => (
+          <button
+            key={c.label}
+            type="button"
+            onClick={() => {
+              setCoords({ lat: c.lat, lon: c.lon });
+              setArea(c.label);
+              setLocStatus(`Map centered on ${c.label}`);
+            }}
+            className={`mm-tap rounded border px-2 py-1 font-mono text-[10px] transition ${
+              area === c.label
+                ? "border-[#FF1E2D] bg-[#FF1E2D]/15 text-[#F8F8FA]"
+                : "border-[#24242F] bg-[#070709] text-[#A2A2B2] hover:border-[#FF1E2D]"
+            }`}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+
       {locStatus && <p className="font-mono text-[11px] text-[#A2A2B2]">{locStatus}</p>}
 
-      {/* Interactive Cyberpunk Tactical Radar Map */}
-      <div className="relative overflow-hidden rounded-lg border border-[#353545] bg-[#070709]">
-        <svg viewBox="0 0 400 185" className="h-48 w-full" role="img" aria-label="Nearby nutrient and canteen radar map">
-          {/* Street grid */}
-          <g stroke="#1C1C26" strokeWidth="1">
-            {[40, 80, 120, 160, 200, 240, 280, 320, 360].map((x) => (
-              <line key={`vx_${x}`} x1={x} y1="0" x2={x} y2="185" />
-            ))}
-            {[35, 70, 105, 140].map((y) => (
-              <line key={`hy_${y}`} x1="0" y1={y} x2="400" y2={y} />
-            ))}
-          </g>
-          {/* Main campus roads */}
-          <path d="M0 95 L400 95 M200 0 L200 185 M45 185 L290 0" stroke="#2D151B" strokeWidth="4" />
-          {/* Radar rings */}
-          <circle cx="200" cy="95" r="35" fill="none" stroke="#FF1E2D" strokeOpacity="0.25" strokeDasharray="4 4" />
-          <circle cx="200" cy="95" r="70" fill="none" stroke="#FF1E2D" strokeOpacity="0.2" strokeDasharray="4 4" />
-          <circle cx="200" cy="95" r="115" fill="none" stroke="#FF1E2D" strokeOpacity="0.14" />
-
-          {/* User center marker */}
-          <circle cx="200" cy="95" r="11" fill="#FF1E2D" fillOpacity="0.22" className="mm-pulse-dot" />
-          <circle cx="200" cy="95" r="5" fill="#F8F8FA" stroke="#FF1E2D" strokeWidth="2.5" />
-          <text x="200" y="114" textAnchor="middle" fill="#F8F8FA" fontSize="8" fontFamily="monospace" fontWeight="bold">
-            {area.trim() ? area.trim().slice(0, 16).toUpperCase() : "YOU"}
-          </text>
-
-          {/* Clickable Nearby Food Pins */}
-          {picks.map((p) => {
-            const cx = Math.round((p.x / 100) * 400);
-            const cy = Math.round((p.y / 100) * 185);
-            const isSel = activePick.id === p.id;
-            return (
-              <g
-                key={p.id}
-                onClick={() => setSelectedId(p.id)}
-                style={{ cursor: "pointer" }}
-              >
-                <line x1="200" y1="95" x2={cx} y2={cy} stroke="#FF1E2D" strokeOpacity={isSel ? "0.65" : "0.18"} strokeWidth={isSel ? "1.6" : "1"} strokeDasharray="3 3" />
-                <circle cx={cx} cy={cy} r={isSel ? 10 : 7} fill="#FF1E2D" fillOpacity={isSel ? "0.35" : "0.2"} />
-                <circle cx={cx} cy={cy} r={isSel ? 5.5 : 4} fill={isSel ? "#FF1E2D" : "#F8F8FA"} stroke="#070709" strokeWidth="1.5" />
-                <text x={cx} y={cy - 9} textAnchor="middle" fill={isSel ? "#FF1E2D" : "#D4D4DF"} fontSize="8.5" fontFamily="monospace" fontWeight="bold">
-                  {p.spotType.toUpperCase()} ({p.distance})
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+      {/* Real Interactive OpenStreetMap Styled in Red / Black / White Dark Ink Theme */}
+      <div className="relative overflow-hidden rounded-lg border-2 border-[#FF1E2D]/65 bg-[#070709] shadow-[4px_4px_0_#000000]">
+        <div className="relative h-60 w-full overflow-hidden bg-[#070709]">
+          <iframe
+            title="Real nearby essential food street map"
+            src={realMapUrl}
+            className="h-full w-full border-0"
+            style={{
+              filter: "invert(96%) hue-rotate(175deg) saturate(185%) contrast(114%) brightness(86%) sepia(24%)",
+            }}
+            loading="lazy"
+          />
+          {/* Subtle crimson vignette & HUD zoom controls */}
+          <div className="pointer-events-none absolute inset-0 border border-[#FF1E2D]/25 shadow-[inset_0_0_28px_rgba(7,7,9,0.7)]" />
+          <div className="absolute right-2.5 top-2.5 z-10 flex flex-col gap-1">
+            <button
+              type="button"
+              onClick={() => setZoomSpan((z) => Math.max(0.003, z * 0.65))}
+              aria-label="Zoom in"
+              className="flex h-8 w-8 items-center justify-center rounded border border-[#FF1E2D] bg-[#070709]/90 font-mono text-sm font-bold text-[#F8F8FA] hover:bg-[#FF1E2D] hover:text-[#070709]"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoomSpan((z) => Math.min(0.05, z * 1.45))}
+              aria-label="Zoom out"
+              className="flex h-8 w-8 items-center justify-center rounded border border-[#353545] bg-[#070709]/90 font-mono text-sm font-bold text-[#F8F8FA] hover:border-[#FF1E2D]"
+            >
+              −
+            </button>
+          </div>
+          <div className="pointer-events-none absolute left-2.5 top-2.5 z-10 rounded border border-[#FF1E2D]/60 bg-[#070709]/85 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#FF1E2D] backdrop-blur-sm">
+            LIVE MAP · {activePick.spotType}
+          </div>
+        </div>
 
         {/* Active Pin Footer */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#24242F] bg-[#0B0B10] px-3 py-2 text-xs">
@@ -314,11 +343,11 @@ export function FoodMapPanel({
       {nightMode && (
         <div className="rounded-lg border border-[#FF1E2D]/50 bg-[#FF1E2D]/10 px-3 py-2 text-xs text-[#F8F8FA]">
           <span className="font-bold text-[#FF1E2D]">8 PM+ Night Mode:</span> Not feeling mess tonight? Safe spend left today is{" "}
-          <span className="font-mono font-bold">₹{Math.round(safeToday)}</span>. Tap a night canteen pin or copy an instant-delivery query below.
+          <span className="font-mono font-bold">₹{Math.round(safeToday)}</span>. Tap any night canteen or restaurant below to focus the live map.
         </div>
       )}
 
-      {/* Essential Items List */}
+      {/* Essential Items List (Tapping moves real map marker) */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {picks.map((p) => (
           <button

@@ -57,6 +57,7 @@ export interface Kv {
   dismissedAlerts: string[];
   gymSchedule: WeeklyGymSchedule;
   gymCrossChecks: Record<string, GymCrossCheck>;
+  onboardingDone: boolean;
 }
 
 export const setKv = <K extends keyof Kv>(key: K, value: Kv[K]) => db.kv.put({ key, value });

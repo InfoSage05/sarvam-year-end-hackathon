@@ -33,13 +33,12 @@ import {
   IconLogout,
   IconMic,
   IconRupee,
-  IconScan,
   IconSettings,
   IconThali,
   IconUser,
-  RankEmblem,
 } from "./Icons";
-import { DrippingSkyline, InkBrushDivider } from "./InkPrimitives";
+import { InkBrushDivider } from "./InkPrimitives";
+import { OnboardingWizard } from "./OnboardingWizard";
 import Mic from "./Mic";
 import Money from "./Money";
 import Profile from "./Profile";
@@ -206,15 +205,12 @@ export default function App() {
       <AuthGate
         onAuthenticated={async (user) => {
           setAuthUser(user);
-          if (!state.kv.profile && !state.kv.settings) {
-            await loadSample();
-          }
           if (state.kv.profile && !state.kv.profile.displayName) {
             await setKv("profile", { ...state.kv.profile, displayName: user.displayName, handle: user.username });
           }
         }}
         onGuest={async () => {
-          if (!started) await loadSample();
+          await setKv("guestMode", true);
         }}
       />
     );
@@ -223,72 +219,27 @@ export default function App() {
   const t = messages[settings.lang];
   const data: AppData = { ...state.kv, settings, meals: state.meals, expenses: state.expenses, sessions: state.sessions, today, t };
 
-  if (!started) {
+  if (!started || (!state.kv.profile && !state.kv.onboardingDone)) {
     return (
-      <main className="relative mx-auto flex min-h-[100dvh] max-w-lg flex-col justify-center px-5 py-10 ink-halftone">
-        <div className="pointer-events-none fixed inset-x-0 top-0 opacity-75">
-          <DrippingSkyline className="h-28 w-full" />
-        </div>
-        <div className="mm-border-beam mm-system-enter relative z-10">
-          <div className="hud-scanlines space-y-6 p-6 sm:p-8">
-            <div className="flex items-center justify-between">
-              <span className="ink-badge">
-                <span>SARVAM AI // HIT THE GYM</span>
-              </span>
-              <RankEmblem tier="S" size={44} />
-            </div>
-
-            <div>
-              <h1 className="font-hud text-4xl font-black uppercase tracking-wider text-[#F8F8FA]">
-                MESS<span className="text-[#FF1E2D]">MACRO</span>
-              </h1>
-              <InkBrushDivider className="mt-2 h-2.5 w-44" />
-              <p className="mt-3 text-sm leading-relaxed text-[#A2A2B2]">
-                One cyberpunk command HUD for hostel food, budget, and gym. Tap once or speak in English or Hindi.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <button className="btn-crimson w-full text-sm" onClick={loadSample}>
-                <IconBolt size={18} /> Try the Sample Athlete
-              </button>
-              <button
-                className="btn-outline-crimson w-full text-sm"
-                onClick={async () => {
-                  await setKv("settings", DEFAULT_SETTINGS);
-                  setView("scan");
-                }}
-              >
-                <IconScan size={18} /> Scan My Mess Menu
-              </button>
-              <button
-                className="btn-ghost w-full text-sm"
-                onClick={async () => {
-                  await setKv("settings", DEFAULT_SETTINGS);
-                  setView("settings");
-                }}
-              >
-                I Have No Mess (Set Usual Meals)
-              </button>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 border-t border-[#24242F] pt-4 text-center">
-              <div>
-                <p className="font-mono text-sm font-bold text-[#FF1E2D]">1-TAP</p>
-                <p className="text-[11px] text-[#767687]">Mess Log</p>
-              </div>
-              <div>
-                <p className="font-mono text-sm font-bold text-[#F8F8FA]">LOCAL</p>
-                <p className="text-[11px] text-[#767687]">Encrypted Auth</p>
-              </div>
-              <div>
-                <p className="font-mono text-sm font-bold text-[#FF1E2D]">RANGES</p>
-                <p className="text-[11px] text-[#767687]">Zero Fake AI</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </main>
+      <div className="relative min-h-[100dvh] w-full overflow-x-clip bg-[#070709]">
+        <CyberBackdrop enabled={motionBg} />
+        <OnboardingWizard
+          initialName={authUser?.displayName}
+          initialHandle={authUser?.username}
+          onComplete={async ({ profile, settings: nextSettings, schedule }) => {
+            await setKv("profile", profile);
+            await setKv("settings", nextSettings);
+            await setKv("gymSchedule", schedule);
+            await setKv("onboardingDone", true);
+            await setKv("sample", false);
+            setToast("Your personalized fitness & diet roadmap is active!");
+          }}
+          onSkipSample={async () => {
+            await loadSample();
+            await setKv("onboardingDone", true);
+          }}
+        />
+      </div>
     );
   }
 

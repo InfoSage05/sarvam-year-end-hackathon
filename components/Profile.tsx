@@ -117,7 +117,7 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
         {/* LEFT / MAIN COLUMN — Matiks Profile Card + Achievements + 4-Card Ratings */}
         <div className="min-w-0 space-y-4">
           <section className="ink-panel overflow-hidden !p-0">
-            {/* Red / Black / White Cyberpunk Dripping Skyline Banner with Animated Swinging Spidey */}
+            {/* Red / Black / White Dripping Skyline Banner with Animated Swinging Spidey */}
             <div className="relative h-32 w-full overflow-hidden border-b border-[#24242F] bg-[#070709] sm:h-36">
               <DrippingSkyline className="h-full w-full" />
               <div className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded border border-[#FF1E2D]/50 bg-[#070709]/80 px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-[#FF1E2D] backdrop-blur-sm">

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 const CODE_CHARS = "01X/#$%<>@!79_";
 
 /**
- * Fires a fast non-blocking Spider Web-Strike + Cyberpunk Coded Blast overlay
+ * Fires a fast non-blocking Spider Web-Strike + Coded Blast overlay
  * every time `triggerKey` (active tab/view) changes.
  */
 export function TabWebStrikeOverlay({ triggerKey }: { triggerKey: string }) {
@@ -62,7 +62,7 @@ export function TabWebStrikeOverlay({ triggerKey }: { triggerKey: string }) {
         />
       </svg>
 
-      {/* Brief Cyberpunk Coded Blast Strip */}
+      {/* Brief Coded Blast Strip */}
       <div className="mm-code-flash absolute right-6 top-20 font-mono text-[11px] font-bold tracking-[0.25em] text-[#F8F8FA]">
         // SYNC::{triggerKey.toUpperCase()} [0xFF1E2D]
       </div>
@@ -71,7 +71,7 @@ export function TabWebStrikeOverlay({ triggerKey }: { triggerKey: string }) {
 }
 
 /**
- * Cyberpunk Coded-Blast Heading Decoder:
+ * Coded-Blast Heading Decoder:
  * Scrambles through cyber code glyphs on mount or text change, then locks cleanly into the real title.
  */
 export function CyberScrambleText({

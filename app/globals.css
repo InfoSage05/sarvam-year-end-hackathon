@@ -3,7 +3,7 @@
 :root {
   color-scheme: dark;
 
-  /* Red / Black / White Cyberpunk × Mature Graphic-Novel Ink Palette */
+  /* Red / Black / White Dark Graphic-Novel Ink Palette */
   --mm-bg-void: #040406;
   --mm-bg-base: #070709;
   --mm-bg-surface: #111116;
@@ -74,7 +74,7 @@ body {
   letter-spacing: 0.04em;
 }
 
-/* Cyberpunk Edgerunners-inspired industrial display typography */
+/* Bold industrial display typography */
 .font-cyber {
   font-family: var(--font-cyber);
   letter-spacing: 0.06em;
@@ -319,7 +319,7 @@ body {
   transform: skewX(8deg);
 }
 
-/* Cyberpunk Ink Animations */
+/* Dark Ink Animations */
 @keyframes mm-spin-beam {
   to { transform: rotate(360deg); }
 }
@@ -491,7 +491,7 @@ body {
   animation: mm-eq-bar 520ms ease-in-out infinite;
 }
 
-/* Tab-switch Web-Strike + Cyberpunk Coded Blast animations */
+/* Tab-switch Web-Strike + Coded Blast animations */
 @keyframes mm-web-strike {
   0% {
     opacity: 0;

@@ -22,7 +22,7 @@ interface DataDrop {
 const GLYPHS = "01X//<>#%*+=79";
 
 /**
- * Full-viewport Red / Black / White Cyberpunk animated backdrop.
+ * Full-viewport Red / Black / White animated dark ink backdrop.
  * Plays `/cyber-bg.mp4` automatically if present in `public/`, and always renders
  * a 60fps interactive 3D crimson neon grid, parallax skyline, data rain, and spark canvas.
  */
@@ -147,7 +147,7 @@ export function CyberBackdrop({ enabled = true }: { enabled?: boolean }) {
       }
       ctx.restore();
 
-      // 3. Falling Cyberpunk Red Code Streaks
+      // 3. Falling Red Code Streaks
       ctx.save();
       ctx.font = "700 10px monospace";
       for (const d of drops) {
@@ -220,7 +220,7 @@ export function CyberBackdrop({ enabled = true }: { enabled?: boolean }) {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-      {/* Optional local cyberpunk MP4 video backdrop if placed in public/cyber-bg.mp4 */}
+      {/* Optional local animated MP4 video backdrop if placed in public/cyber-bg.mp4 */}
       <video
         autoPlay
         loop
@@ -235,7 +235,7 @@ export function CyberBackdrop({ enabled = true }: { enabled?: boolean }) {
         <source src="/cyber-bg.mp4" type="video/mp4" />
       </video>
 
-      {/* 60fps Red/Black/White Cyberpunk Motion Canvas */}
+      {/* 60fps Red/Black/White Motion Canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full opacity-95" />
 
       {/* Subtle vignette so foreground HUD text stays razor-sharp */}

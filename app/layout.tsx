@@ -2,7 +2,7 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: "MessMacro — Cyberpunk Hostel Food, Money & Gym HUD",
+  title: "MessMacro — Hostel Food, Money & Gym HUD",
   description: "One voice-first assistant for hostel food, budget and gym. Built for the Sarvam Year-End Hackathon.",
   manifest: "/manifest.json",
   icons: { icon: "/icon.svg" },

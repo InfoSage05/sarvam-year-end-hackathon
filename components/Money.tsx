@@ -97,7 +97,7 @@ export default function Money({
 
   return (
     <div className="mm-system-enter space-y-4">
-      {/* Hero Safe-to-Spend Cyberpunk Ink Banner */}
+      {/* Hero Safe-to-Spend Dark Ink Banner */}
       <section className="mm-border-beam">
         <div className="hud-scanlines flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="min-w-0 flex-1 space-y-3">

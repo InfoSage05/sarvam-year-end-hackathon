@@ -127,7 +127,7 @@ export default function Today({
           </section>
         )}
 
-        {/* HERO CYBERPUNK INK THALI HUD */}
+        {/* HERO DARK INK THALI HUD */}
         <section className="mm-border-beam">
           <div className="hud-scanlines p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">

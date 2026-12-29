@@ -68,7 +68,7 @@ export function DrippingSkyline({ className = "w-full h-24" }: { className?: str
         d="M0 140 L0 86 L34 86 L34 52 L68 52 L68 94 L94 94 L94 34 L148 34 L148 92 L176 92 L176 64 L224 64 L224 22 L280 22 L280 76 L316 76 L316 48 L368 48 L368 88 L412 88 L412 38 L470 38 L470 84 L512 84 L512 26 L568 26 L568 74 L610 74 L610 46 L666 46 L666 90 L706 90 L706 32 L762 32 L762 82 L800 82 L800 140 Z"
         fill="#070709"
       />
-      {/* Animated pulsing neon cyberpunk building windows */}
+      {/* Animated pulsing neon red building windows */}
       <g className="mm-skyline-glow">
         <rect x="116" y="42" width="4" height="58" fill="#FF1E2D" opacity="0.65" />
         <rect x="132" y="54" width="6" height="4" fill="#F8F8FA" opacity="0.7" />
