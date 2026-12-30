@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { DISH, TABLE } from "@/data";
 import { ALLERGENS, type Profile as ProfileType } from "@/lib/types";
 import { computeProgression } from "@/lib/engine/progression";
@@ -64,6 +64,33 @@ const ACCENT_RING = {
   violet: "border-[var(--mm-violet)]/50 text-[var(--mm-violet)] bg-[var(--mm-violet)]/10",
 } as const;
 
+async function fileToAvatarDataUrl(file: File): Promise<string> {
+  const raw = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("Could not read image"));
+    reader.readAsDataURL(file);
+  });
+  return await new Promise<string>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 320;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return resolve(raw);
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side) / 2;
+      const sy = (img.height - side) / 2;
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+      resolve(canvas.toDataURL("image/jpeg", 0.86));
+    };
+    img.onerror = () => resolve(raw);
+    img.src = raw;
+  });
+}
+
 export default function Profile({ data, go }: { data: AppData; go: (view: string) => void }) {
   const { profile, settings, meals, sessions, expenses, today } = data;
   const current = profile ?? BLANK_PROFILE;
@@ -71,6 +98,23 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
   const [draft, setDraft] = useState<ProfileType>(current);
   const [tab, setTab] = useState<"details" | "quests">("details");
   const [savedMsg, setSavedMsg] = useState("");
+  const quickPhotoInput = useRef<HTMLInputElement | null>(null);
+  const editorPhotoInput = useRef<HTMLInputElement | null>(null);
+
+  async function onQuickPhotoPick(file?: File) {
+    if (!file || !file.type.startsWith("image/")) return;
+    const dataUrl = await fileToAvatarDataUrl(file);
+    const updated: ProfileType = { ...current, avatarDataUrl: dataUrl };
+    await setKv("profile", updated);
+    setDraft(updated);
+    setSavedMsg("Profile photo updated from gallery.");
+  }
+
+  async function onEditorPhotoPick(file?: File) {
+    if (!file || !file.type.startsWith("image/")) return;
+    const dataUrl = await fileToAvatarDataUrl(file);
+    patch({ avatarDataUrl: dataUrl });
+  }
 
   const prog = computeProgression({
     today,
@@ -135,13 +179,29 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
             <div className="px-4 pb-5 pt-0 sm:px-6">
               <div className="relative z-20 -mt-10 flex items-end justify-between gap-3">
                 <div className="relative flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-full border-4 border-[#0E0E14] bg-[#070709] shadow-[0_0_24px_rgba(255,30,45,0.45)]">
-                  <AnimeAvatar avatarId={current.avatarId} size={78} />
-                  <span
-                    className="pointer-events-none absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#0E0E14] bg-[#FF1E2D] text-[#070709] shadow-md"
-                    title="Active Streak"
+                  <AnimeAvatar avatarId={current.avatarId} photoUrl={current.avatarDataUrl} size={78} />
+                  <input
+                    ref={quickPhotoInput}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      void onQuickPhotoPick(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => quickPhotoInput.current?.click()}
+                    title="Upload profile photo from gallery"
+                    aria-label="Upload profile photo from gallery"
+                    className="mm-tap absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#0E0E14] bg-[#FF1E2D] text-[#070709] shadow-md hover:scale-105"
                   >
-                    <IconFlame size={14} className="mm-flame-pulse" />
-                  </span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                      <circle cx="12" cy="13" r="4" />
+                    </svg>
+                  </button>
                 </div>
                 <button
                   onClick={() => go("settings")}
@@ -220,28 +280,72 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
                   </button>
                 </div>
 
-                {/* Anime Avatar Picker */}
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--mm-text-secondary)]">
-                    Select Avatar Emblem
+                {/* Custom Gallery Photo + Optional Emblems */}
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--mm-text-secondary)]">
+                    Profile Photo (Your Gallery)
                   </p>
-                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-                    {AVATARS.map((av) => {
-                      const active = (draft.avatarId ?? "monarch") === av.id;
-                      return (
+                  <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#24242F] bg-[#070709] p-3">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#FF1E2D]/60 bg-[#111116]">
+                      <AnimeAvatar avatarId={draft.avatarId} photoUrl={draft.avatarDataUrl} size={60} />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <p className="text-xs text-[#F8F8FA]">
+                        {draft.avatarDataUrl ? "Using your gallery photo" : "Choose a photo from your device gallery"}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          ref={editorPhotoInput}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            void onEditorPhotoPick(e.target.files?.[0]);
+                            e.target.value = "";
+                          }}
+                        />
                         <button
-                          key={av.id}
                           type="button"
-                          onClick={() => patch({ avatarId: av.id })}
-                          className={`mm-tap flex flex-col items-center rounded-xl border p-1.5 ${
-                            active ? "border-[var(--mm-lime)] bg-[var(--mm-lime)]/12" : "border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/60"
-                          }`}
-                          title={av.name}
+                          onClick={() => editorPhotoInput.current?.click()}
+                          className="btn-crimson min-h-9 px-3 py-1.5 text-xs"
                         >
-                          <AnimeAvatar avatarId={av.id} size={42} />
+                          Upload from Gallery
                         </button>
-                      );
-                    })}
+                        {draft.avatarDataUrl && (
+                          <button
+                            type="button"
+                            onClick={() => patch({ avatarDataUrl: undefined })}
+                            className="btn-ghost min-h-9 px-3 py-1.5 text-xs"
+                          >
+                            Remove Photo
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--mm-text-muted)]">
+                      Or Pick a Built-In Emblem
+                    </p>
+                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+                      {AVATARS.map((av) => {
+                        const active = !draft.avatarDataUrl && (draft.avatarId ?? "monarch") === av.id;
+                        return (
+                          <button
+                            key={av.id}
+                            type="button"
+                            onClick={() => patch({ avatarId: av.id, avatarDataUrl: undefined })}
+                            className={`mm-tap flex flex-col items-center rounded-xl border p-1.5 ${
+                              active ? "border-[var(--mm-lime)] bg-[var(--mm-lime)]/12" : "border-[var(--mm-border-subtle)] bg-[var(--mm-bg-void)]/60"
+                            }`}
+                            title={av.name}
+                          >
+                            <AnimeAvatar avatarId={av.id} size={42} />
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 

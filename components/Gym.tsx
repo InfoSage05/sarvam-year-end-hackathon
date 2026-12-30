@@ -16,6 +16,7 @@ import { burned, moveMissed } from "@/lib/engine/gym";
 import type { BodyPart, GymCrossCheck, GymSession, ScheduledExercise } from "@/lib/types";
 import type { AppData } from "./App";
 import { CyberScrambleText } from "./CyberTransition";
+import { ExerciseVisual, getFormCue } from "./ExerciseVisual";
 import { GymCrossCheckModal } from "./GymCrossCheckModal";
 import { IconBolt, IconCheck, IconDumbbell, IconFlame } from "./Icons";
 import { WebCoach } from "./WebCoach";
@@ -40,6 +41,7 @@ export default function Gym({ data }: { data: AppData }) {
   const todayDow = weekday(today);
   const [selectedDay, setSelectedDay] = useState<number>(todayDow);
   const [selectedPart, setSelectedPart] = useState<BodyPart>("chest");
+  const [previewExId, setPreviewExId] = useState<string>("");
   const [editing, setEditing] = useState(false);
   const [crossCheckOpen, setCrossCheckOpen] = useState(false);
 
@@ -236,33 +238,61 @@ export default function Gym({ data }: { data: AppData }) {
             </div>
           )}
 
-          {/* Exercise List for Selected Day */}
+          {/* Live Animated Form Spotlight for Selected Exercise */}
+          {dayPlan.exercises.length > 0 && (() => {
+            const focusEx = dayPlan.exercises.find((x) => x.id === previewExId) ?? dayPlan.exercises[0]!;
+            return (
+              <div className="flex flex-wrap items-center gap-3.5 rounded-xl border border-[#FF1E2D]/50 bg-[#070709] p-3">
+                <ExerciseVisual name={focusEx.name} bodyPart={focusEx.bodyPart} size={86} />
+                <div className="min-w-[180px] flex-1">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#FF1E2D]">
+                    ANIMATED FORM DEMO · {BODY_PART_LABELS[focusEx.bodyPart]}
+                  </p>
+                  <p className="font-hud text-base font-bold text-white">
+                    {focusEx.name} ({focusEx.sets} × {focusEx.reps})
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#A2A2B2]">
+                    {getFormCue(focusEx.name, focusEx.bodyPart)}
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Exercise List for Selected Day with Animated Thumbnails */}
           <ul className="divide-y divide-[#24242F] rounded-xl border border-[#24242F] bg-[#070709]/85 px-3.5">
             {dayPlan.exercises.map((ex) => {
               const done = selectedDay === todayDow && checkedToday.has(ex.id);
               return (
-                <li key={ex.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
-                  <button
-                    type="button"
-                    onClick={() => toggleTodayExercise(ex.id)}
-                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-                  >
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
-                        done ? "border-[#FF1E2D] bg-[#FF1E2D] text-[#070709]" : "border-[#353545]"
+                <li key={ex.id} className="flex flex-wrap items-center justify-between gap-2.5 py-2.5 text-sm">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleTodayExercise(ex.id)}
+                      aria-label={`Mark ${ex.name} complete`}
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border ${
+                        done ? "border-[#FF1E2D] bg-[#FF1E2D] text-[#070709]" : "border-[#353545] hover:border-[#FF1E2D]"
                       }`}
                     >
                       {done && <IconCheck size={13} />}
-                    </span>
-                    <div className="min-w-0">
-                      <p className={`truncate font-semibold ${done ? "text-[#A2A2B2] line-through" : "text-[#F8F8FA]"}`}>
-                        {ex.name}
-                      </p>
-                      <p className="font-mono text-[10px] uppercase text-[#FF1E2D]">
-                        {BODY_PART_LABELS[ex.bodyPart]} · {ex.minutes} min
-                      </p>
-                    </div>
-                  </button>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewExId(ex.id)}
+                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                      title="Tap to preview animated exercise form"
+                    >
+                      <ExerciseVisual name={ex.name} bodyPart={ex.bodyPart} size={48} />
+                      <div className="min-w-0">
+                        <p className={`truncate font-semibold ${done ? "text-[#A2A2B2] line-through" : "text-[#F8F8FA]"}`}>
+                          {ex.name}
+                        </p>
+                        <p className="font-mono text-[10px] uppercase text-[#FF1E2D]">
+                          {BODY_PART_LABELS[ex.bodyPart]} · {ex.minutes} min · Tap for Demo
+                        </p>
+                      </div>
+                    </button>
+                  </div>
 
                   {editing ? (
                     <div className="flex items-center gap-1.5">

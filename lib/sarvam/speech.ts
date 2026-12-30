@@ -16,11 +16,23 @@ export async function transcribe(audio: Blob, keyterms: string[]): Promise<strin
   return res.transcript.slice(0, 600);
 }
 
-/** Bulbul v4 Flash, streamed. */
-export async function speak(text: string, lang: Lang) {
+/** Bulbul v4 Flash, streamed. Supports Hindi, Hinglish, English, and all Sarvam regional languages. */
+export async function speak(text: string, lang: Lang, regionalTtsCode?: string) {
+  const targetCode = (regionalTtsCode || (lang === "hi" ? "hi-IN" : "en-IN")) as
+    | "en-IN"
+    | "hi-IN"
+    | "bn-IN"
+    | "ta-IN"
+    | "te-IN"
+    | "kn-IN"
+    | "ml-IN"
+    | "mr-IN"
+    | "gu-IN"
+    | "pa-IN"
+    | "od-IN";
   const res = await sarvam().textToSpeech.convertStream({
     text,
-    language_code: lang === "hi" ? "hi-IN" : "en-IN",
+    language_code: targetCode,
     model: "bulbul:v4-flash",
     output_audio_codec: "mp3",
   }, { timeoutInSeconds: 20 });

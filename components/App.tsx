@@ -349,7 +349,7 @@ export default function App() {
             onClick={() => setView("profile")}
             className="mm-tap flex min-w-0 flex-1 items-center gap-2.5 rounded border border-[#24242F] bg-[#111116] p-2 text-left hover:border-[#FF1E2D]"
           >
-            <AnimeAvatar avatarId={data.profile?.avatarId} size={36} />
+            <AnimeAvatar avatarId={data.profile?.avatarId} photoUrl={data.profile?.avatarDataUrl} size={36} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-hud text-xs font-bold uppercase text-[#F8F8FA]">
                 {authUser?.displayName || data.profile?.displayName || "Hostel Athlete"}
@@ -553,6 +553,15 @@ export default function App() {
           {view === "chat" && (
             <Chat
               lang={settings.lang}
+              regionalLang={settings.regionalLang ?? "hinglish"}
+              onChangeRegionalLang={async (next) => {
+                await setKv("settings", {
+                  ...settings,
+                  regionalLang: next,
+                  lang: next === "hi-IN" ? "hi" : "en",
+                });
+              }}
+              todayPlan={getDayGymPlan(data.gymSchedule, weekday(today))}
               context={{
                 proteinLogged: Math.round(mid(summary?.eaten.protein ?? { lo: 0, hi: 0 })),
                 proteinTarget: Math.round(summary?.targets?.protein ?? 0),

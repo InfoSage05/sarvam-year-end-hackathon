@@ -214,7 +214,30 @@ export const AVATARS = [
   { id: "eclipse", name: "Eclipse Blade", bg: ["#040406", "#FF1E2D"], accent: "#FF1E2D", secondary: "#F8F8FA" },
 ] as const;
 
-export function AnimeAvatar({ avatarId = "monarch", size = 56, className = "" }: { avatarId?: string; size?: number; className?: string }) {
+export function AnimeAvatar({
+  avatarId = "monarch",
+  photoUrl,
+  size = 56,
+  className = "",
+}: {
+  avatarId?: string;
+  photoUrl?: string;
+  size?: number;
+  className?: string;
+}) {
+  if (photoUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={photoUrl}
+        alt="Profile photo"
+        width={size}
+        height={size}
+        style={{ width: size, height: size }}
+        className={`rounded-full object-cover object-center ${className}`}
+      />
+    );
+  }
   const a = AVATARS.find((x) => x.id === avatarId) ?? AVATARS[0]!;
   return (
     <svg width={size} height={size} viewBox="0 0 80 80" fill="none" className={className} aria-label={a.name}>

@@ -36,6 +36,7 @@ export interface Profile {
   college?: string;
   hostel?: string;
   avatarId?: string;
+  avatarDataUrl?: string;
   socials?: ProfileSocials;
 }
 
@@ -189,6 +190,7 @@ export type Menu = Record<number, Partial<Record<Slot, string[]>>>;
 
 export interface Settings {
   lang: Lang;
+  regionalLang?: import("@/lib/languages").RegionalLang;
   monthlyMoney: number;
   /** First month only: money that stays, and the date of that answer. */
   firstMonth?: { left: number; date: string };

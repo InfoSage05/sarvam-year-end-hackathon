@@ -39,10 +39,10 @@
 }
 
 @theme inline {
-  --font-cyber: "Impact", "Bahnschrift Condensed", "Arial Narrow", "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
-  --font-display: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", "Inter", "Roboto", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "Cascadia Mono", "Roboto Mono", ui-monospace, monospace;
+  --font-cyber: var(--font-syne), "Space Grotesk", system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: var(--font-plus-jakarta), "Inter", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
 body {
@@ -71,26 +71,24 @@ body {
 /* Core Component Primitives */
 .font-hud {
   font-family: var(--font-display);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
 
-/* Bold industrial display typography */
+/* Editorial geometric display typography */
 .font-cyber {
   font-family: var(--font-cyber);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: -0.015em;
 }
 
 .cyber-title {
   font-family: var(--font-cyber);
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: 0.05em;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   text-transform: uppercase;
   text-shadow:
-    -2px 0 0 rgba(255, 30, 45, 0.85),
-    2px 2px 0 #000000,
-    0 0 14px rgba(255, 30, 45, 0.35);
+    0 2px 10px rgba(0, 0, 0, 0.65),
+    0 0 18px rgba(255, 30, 45, 0.28);
 }
 
 .cyber-hazard {
@@ -599,6 +597,66 @@ body {
 }
 .mm-skyline-glow {
   animation: mm-skyline-glow 2.8s ease-in-out infinite;
+}
+
+/* Animated Exercise Demonstration Keyframes */
+@keyframes mm-ex-press {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(10px); }
+}
+.mm-ex-press { animation: mm-ex-press 1.7s ease-in-out infinite; }
+
+@keyframes mm-ex-pull {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-10px); }
+}
+.mm-ex-pull { animation: mm-ex-pull 1.8s ease-in-out infinite; }
+
+@keyframes mm-ex-squat {
+  0%, 100% { transform: translateY(0px) scaleY(1); }
+  50%      { transform: translateY(10px) scaleY(0.92); }
+}
+.mm-ex-squat { animation: mm-ex-squat 1.9s ease-in-out infinite; transform-origin: 50% 84%; }
+
+@keyframes mm-ex-hinge {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(14deg); }
+}
+.mm-ex-hinge { animation: mm-ex-hinge 1.9s ease-in-out infinite; transform-origin: 46% 84%; }
+
+@keyframes mm-ex-curl {
+  0%, 100% { transform: rotate(22deg); }
+  50%      { transform: rotate(-42deg); }
+}
+.mm-ex-curl { animation: mm-ex-curl 1.5s ease-in-out infinite; }
+
+@keyframes mm-ex-run {
+  0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+  50%      { transform: translate(3px, -5px) rotate(4deg); }
+}
+.mm-ex-run { animation: mm-ex-run 0.9s ease-in-out infinite; transform-origin: 50% 60%; }
+
+@keyframes mm-ex-pulse {
+  0%, 100% { opacity: 0.72; transform: scale(1); }
+  50%      { opacity: 1; transform: scale(1.22); }
+}
+.mm-ex-pulse { animation: mm-ex-pulse 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+/* Game-Style Island Journey Roadmap Animations */
+@keyframes mm-island-float {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0px); }
+  50%      { transform: translate(-50%, -50%) translateY(-5px); }
+}
+.mm-island-float {
+  animation: mm-island-float 3.2s ease-in-out infinite;
+}
+
+@keyframes mm-island-path {
+  0%   { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -36; }
+}
+.mm-island-path {
+  animation: mm-island-path 2.4s linear infinite;
 }
 
 /* Safe-area bottom padding for Android gesture bar / iOS home indicator */

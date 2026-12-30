@@ -143,10 +143,10 @@ function buildEssentialPicks(proteinGap: number, diet: Diet, allergies: string[]
 }
 
 const ONLINE_APPS = [
-  { id: "blinkit", name: "Blinkit", tag: "10-min Groceries" },
-  { id: "zepto", name: "Zepto", tag: "Quick Dairy & Fruit" },
-  { id: "instamart", name: "Swiggy Instamart", tag: "Late Essentials" },
-  { id: "zomato", name: "Zomato / Swiggy", tag: "Hot Late Dinner" },
+  { id: "zepto", name: "Zepto", tag: "Quick Dairy & Fruit", href: "https://www.zepto.com/" },
+  { id: "blinkit", name: "Blinkit", tag: "10-min Groceries", href: "https://blinkit.com/" },
+  { id: "swiggy", name: "Swiggy", tag: "Food & Instamart", href: "https://www.swiggy.com/" },
+  { id: "zomato", name: "Zomato", tag: "Hot Late Dinner", href: "https://www.zomato.com/" },
 ];
 
 export function FoodMapPanel({
@@ -167,15 +167,51 @@ export function FoodMapPanel({
   const [area, setArea] = useState(college || "Delhi / IITD");
   const [coords, setCoords] = useState<{ lat: number; lon: number }>({ lat: 28.5459, lon: 77.1926 });
   const [zoomSpan, setZoomSpan] = useState(0.012);
-  const [locStatus, setLocStatus] = useState("Real street map active · Lock GPS or pick a campus");
+  const [locStatus, setLocStatus] = useState("Allow location permission to auto-center on your exact area.");
+  const [permState, setPermState] = useState<"prompt" | "granted" | "denied" | "dismissed">("prompt");
   const [selectedId, setSelectedId] = useState<string>("");
   const [copiedId, setCopiedId] = useState<string>("");
+
+  function locateMe() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocStatus("GPS not available. Pick a campus preset below.");
+      setPermState("denied");
+      return;
+    }
+    setLocStatus("Requesting your live GPS location...");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        setArea("My Live Location");
+        setPermState("granted");
+        setLocStatus(`Live GPS active (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`);
+      },
+      () => {
+        setPermState("denied");
+        setLocStatus("Location permission declined. Pick a campus preset or retry GPS.");
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  }
 
   useEffect(() => {
     const h = new Date().getHours();
     setHour(h);
     if (h >= 20 || h < 4) {
       setNightMode(true);
+    }
+    if (typeof navigator !== "undefined" && "permissions" in navigator && navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: "geolocation" as PermissionName })
+        .then((res) => {
+          if (res.state === "granted") {
+            setPermState("granted");
+            locateMe();
+          } else if (res.state === "denied") {
+            setPermState("denied");
+          }
+        })
+        .catch(() => {});
     }
   }, []);
 
@@ -190,23 +226,6 @@ export function FoodMapPanel({
   const maxLat = (markerLat + zoomSpan * 0.72).toFixed(5);
 
   const realMapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${minLon}%2C${minLat}%2C${maxLon}%2C${maxLat}&layer=mapnik&marker=${markerLat.toFixed(5)}%2C${markerLon.toFixed(5)}`;
-
-  function locateMe() {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setLocStatus("GPS not available. Pick a campus preset below.");
-      return;
-    }
-    setLocStatus("Locking live GPS coordinates...");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-        setArea("My Live GPS");
-        setLocStatus(`Live GPS locked (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`);
-      },
-      () => setLocStatus("Location permission blocked. Pick a campus preset below."),
-      { timeout: 8000 },
-    );
-  }
 
   async function copySearch(id: string, query: string) {
     const full = `${query}${area.trim() ? ` near ${area.trim()}` : ""} (${markerLat.toFixed(4)}, ${markerLon.toFixed(4)})`;
@@ -244,6 +263,27 @@ export function FoodMapPanel({
         </button>
       </div>
 
+      {/* Location Permission Prompt Banner */} 
+      {permState === "prompt" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FF1E2D]/60 bg-[#FF1E2D]/12 px-3 py-2.5 text-xs">
+          <p className="min-w-[180px] flex-1 text-[#F8F8FA]">
+            <span className="font-bold text-[#FF1E2D]">Auto-Center Map:</span> Allow location access so the map automatically updates to your current hostel or area?
+          </p>
+          <div className="flex shrink-0 gap-2">
+            <button type="button" onClick={locateMe} className="btn-crimson min-h-8 px-3 py-1 text-[11px]">
+              Allow Location
+            </button>
+            <button
+              type="button"
+              onClick={() => setPermState("dismissed")}
+              className="btn-ghost min-h-8 px-2.5 py-1 text-[11px]"
+            >
+              Not Now
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* GPS + Campus Area Presets */}
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -253,7 +293,7 @@ export function FoodMapPanel({
           className="hud-field min-w-[160px] flex-1 text-xs"
         />
         <button type="button" onClick={locateMe} className="btn-outline-crimson px-3 py-2 text-xs">
-          Lock GPS
+          {permState === "granted" ? "Refresh GPS" : "Use My Location"}
         </button>
       </div>
 
@@ -371,22 +411,24 @@ export function FoodMapPanel({
         ))}
       </div>
 
-      {/* Online Quick-Commerce & Late Delivery Chips */}
+      {/* Direct Hyperlinks to Zepto, Blinkit, Swiggy & Zomato */}
       <div className="space-y-1.5">
         <p className="flex items-center gap-1.5 font-hud text-xs font-bold uppercase tracking-wider text-[#A2A2B2]">
           <IconBolt size={13} className="mm-icon-zap text-[#FF1E2D]" />
-          Online Order Suggestions (Tap to Copy Search)
+          Order Online Directly (Opens Official Site)
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {ONLINE_APPS.map((o) => (
-            <button
+            <a
               key={o.id}
-              type="button"
-              onClick={() => copySearch(o.id, `${activePick.name} ${o.name}`)}
-              className="mm-tap rounded-full border border-[#353545] bg-[#070709] px-3 py-1.5 font-mono text-[11px] text-[#F8F8FA] hover:border-[#FF1E2D] hover:text-[#FF1E2D]"
+              href={o.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mm-tap flex flex-col rounded-lg border border-[#353545] bg-[#070709] px-3 py-2 text-left transition hover:border-[#FF1E2D] hover:bg-[#FF1E2D]/10"
             >
-              {copiedId === o.id ? `Copied for ${o.name} ✓` : `${o.name} · ${o.tag}`}
-            </button>
+              <span className="font-hud text-xs font-bold uppercase text-[#F8F8FA]">{o.name} ↗</span>
+              <span className="font-mono text-[10px] text-[#A2A2B2]">{o.tag}</span>
+            </a>
           ))}
         </div>
       </div>

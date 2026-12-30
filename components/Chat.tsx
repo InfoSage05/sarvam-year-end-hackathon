@@ -1,23 +1,31 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { CyberScrambleText } from "@/components/CyberTransition";
+import { ExerciseVisual, getFormCue } from "@/components/ExerciseVisual";
 import { InkBrushDivider, TornInkBanner } from "@/components/InkPrimitives";
 import { WebCoach } from "@/components/WebCoach";
 import { subscribeCoachSpeaking } from "@/lib/client/api";
-import type { ChatMessage, Lang } from "@/lib/types";
+import { SARVAM_LANGUAGES, type RegionalLang } from "@/lib/languages";
+import type { ChatMessage, DayGymPlan, Lang } from "@/lib/types";
 
 const STARTERS = [
+  "Aaj ka workout dikhao with exercise demos!",
+  "Hostel mein cheap protein kaise pura karu?",
   "How do I link PhonePe or GPay bills?",
-  "How can I hit my protein target cheaply in hostel?",
-  "Give me a quick 20-minute room workout.",
-  "Coach, hype me up before leg day!",
+  "Coach, hype me up before gym!",
 ];
 
 export function Chat({
   lang,
+  regionalLang = "hinglish",
+  onChangeRegionalLang,
+  todayPlan,
   context,
 }: {
   lang: Lang;
+  regionalLang?: RegionalLang;
+  onChangeRegionalLang?: (next: RegionalLang) => void;
+  todayPlan?: DayGymPlan;
   context: {
     proteinLogged: number;
     proteinTarget: number;
@@ -38,6 +46,7 @@ export function Chat({
   ]);
   const [input, setInput] = useState("");
   const [pastedImg, setPastedImg] = useState<{ dataUrl: string; name: string } | null>(null);
+  const [showExerciseDemos, setShowExerciseDemos] = useState(true);
   const [busy, setBusy] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -87,6 +96,9 @@ export function Chat({
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setPastedImg(null);
+    if (/workout|exercise|gym|demo|split|leg|chest|back/i.test(text)) {
+      setShowExerciseDemos(true);
+    }
     setBusy(true);
 
     try {
@@ -98,7 +110,7 @@ export function Chat({
           hasImage: !!attached,
           imageName: attached?.name,
           history: nextHistory.slice(0, -1).map((m) => ({ role: m.role, content: m.content })),
-          context: { lang, ...context },
+          context: { lang, regionalLang, ...context },
         }),
       });
       const data = (await res.json()) as {
@@ -154,12 +166,64 @@ export function Chat({
               />
             </div>
           </div>
-          <span className="ink-badge self-start">
-            <span>RANK {context.rank} • ₹{Math.round(context.safeToday)} SAFE</span>
-          </span>
+          <div className="flex flex-col items-end gap-2 self-start">
+            <span className="ink-badge">
+              <span>RANK {context.rank} • ₹{Math.round(context.safeToday)} SAFE</span>
+            </span>
+            <label className="flex items-center gap-1.5 rounded border border-[#353545] bg-[#070709] px-2 py-1 text-[11px] text-[#A2A2B2]">
+              <span className="font-mono text-[10px] uppercase text-[#FF1E2D]">SARVAM LANG</span>
+              <select
+                value={regionalLang}
+                onChange={(e) => onChangeRegionalLang?.(e.target.value as RegionalLang)}
+                aria-label="Select Sarvam conversation language"
+                className="bg-transparent font-mono text-xs font-bold text-[#F8F8FA] focus:outline-none"
+              >
+                {SARVAM_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code} className="bg-[#070709] text-[#F8F8FA]">
+                    {l.label} ({l.native})
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
         <InkBrushDivider className="mt-2 h-2.5 w-full" />
       </TornInkBanner>
+
+      {/* Today's Suggested Animated Exercise Strip */} 
+      {todayPlan && todayPlan.exercises.length > 0 && (
+        <section className="ink-panel space-y-2.5 !p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-wider text-[#FF1E2D]">
+                COACH SUGGESTED TODAY · {todayPlan.label}
+              </p>
+              <p className="font-hud text-xs font-bold text-white">Animated Exercise Demos</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowExerciseDemos((v) => !v)}
+              className="rounded border border-[#353545] bg-[#070709] px-2.5 py-1 font-mono text-[10px] uppercase text-[#A2A2B2] hover:border-[#FF1E2D] hover:text-white"
+            >
+              {showExerciseDemos ? "Hide Demos" : "Show Demos"}
+            </button>
+          </div>
+          {showExerciseDemos && (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {todayPlan.exercises.slice(0, 4).map((ex) => (
+                <div key={ex.id} className="flex items-center gap-2.5 rounded-lg border border-[#24242F] bg-[#070709] p-2">
+                  <ExerciseVisual name={ex.name} bodyPart={ex.bodyPart} size={56} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-hud text-xs font-bold text-white">{ex.name}</p>
+                    <p className="font-mono text-[10px] text-[#FF1E2D]">{ex.sets} × {ex.reps} · {ex.minutes}m</p>
+                    <p className="mt-0.5 line-clamp-2 text-[10px] text-[#A2A2B2]">{getFormCue(ex.name, ex.bodyPart)}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {STARTERS.map((q) => (

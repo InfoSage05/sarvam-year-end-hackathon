@@ -1,12 +1,16 @@
 "use client";
+import { DISH, TABLE } from "@/data";
 import { CyberScrambleText } from "@/components/CyberTransition";
 import { GoalsPanel } from "@/components/GoalsPanel";
 import { InkBrushDivider } from "@/components/InkPrimitives";
+import { IslandRoadmap } from "@/components/IslandRoadmap";
 import { say } from "@/lib/client/api";
 import { daySummary, weekHabit } from "@/lib/client/state";
+import { addDays } from "@/lib/date";
 import { setKv } from "@/lib/db";
 import { sanitizeGoals } from "@/lib/engine/goals";
 import { mid } from "@/lib/engine/nutrition";
+import { computeProgression } from "@/lib/engine/progression";
 import type { AppData } from "./App";
 import { IconVolume } from "./Icons";
 
@@ -18,6 +22,18 @@ export default function Week({ data }: { data: AppData }) {
   const s = daySummary(today, data);
   const burn = profile?.condition ? 0 : s.burn;
   const goals = sanitizeGoals(data.goals, settings);
+  const prog = computeProgression({
+    today,
+    meals: data.meals,
+    sessions: data.sessions,
+    expenses: data.expenses,
+    profile,
+    settings,
+    dishes: DISH,
+    table: TABLE,
+  });
+  const gymDoneWeek = data.sessions.filter((x) => x.status === "done" && x.date > addDays(today, -7) && x.date <= today).length;
+  const bmi = profile && profile.heightCm > 0 ? +(profile.weightKg / Math.pow(profile.heightCm / 100, 2)).toFixed(1) : null;
 
   const scorePct = h.score ?? 0;
   const radius = 48;
@@ -26,6 +42,24 @@ export default function Week({ data }: { data: AppData }) {
 
   return (
     <div className="mm-system-enter space-y-4">
+      {/* Game-Style Island Progression Roadmap */}
+      <IslandRoadmap
+        stats={{
+          hasProfile: !!profile,
+          bmi,
+          proteinLogged: Math.round(mid(s.eaten.protein)),
+          proteinTarget: Math.round(s.targets?.protein ?? 100),
+          kcalLogged: Math.round(mid(s.eaten.kcal)),
+          gymDoneWeek,
+          gymTargetWeek: settings.gymDays,
+          spentToday: Math.round(s.money.spentToday),
+          safeToday: Math.round(s.money.safeToday),
+          rankTier: prog.rank.tier,
+          totalXp: prog.totalXp,
+          rhythmDays: prog.currentRhythm,
+        }}
+      />
+
       {/* Weekly & Monthly Goals Command Panel */}
       <GoalsPanel
         today={today}

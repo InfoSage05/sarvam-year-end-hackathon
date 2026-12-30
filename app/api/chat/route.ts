@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { allow, fail } from "@/lib/guard/limits";
 import { isRisk } from "@/lib/guard/safety";
+import { getSarvamLang } from "@/lib/languages";
 import { sarvam } from "@/lib/sarvam/client";
 import { gate } from "@/lib/sarvam/prism";
 
@@ -22,6 +23,7 @@ const chatSchema = z.object({
   context: z
     .object({
       lang: z.enum(["en", "hi"]).optional(),
+      regionalLang: z.string().max(16).optional(),
       proteinLogged: z.number().min(0).max(500).optional(),
       proteinTarget: z.number().min(0).max(500).optional(),
       safeToday: z.number().min(0).max(100000).optional(),
@@ -41,24 +43,33 @@ Rules:
 
 function offlineFallback(message: string, ctx?: z.infer<typeof chatSchema>["context"]): string {
   const lower = message.toLowerCase();
+  const isHinglish = ctx?.regionalLang === "hinglish";
   if (/bill|upi|phonepe|gpay|money|budget|expense/.test(lower)) {
-    const safe = ctx?.safeToday !== undefined ? ` Your safe daily limit is ₹${Math.round(ctx.safeToday)}.` : "";
-    return `Open the Money tab to add an expense, scan a bill, or launch PhonePe / GPay.${safe} Every saved bill deducts from your remaining balance automatically.`;
+    const safe = ctx?.safeToday !== undefined ? ` Safe daily limit ₹${Math.round(ctx.safeToday)} hai.` : "";
+    if (isHinglish) return `Bro, Money tab kholo aur apna bill add karo ya PhonePe/GPay se track karo.${safe} Har bill balance se auto-deduct hoga.`;
+    return `Open the Money tab to add an expense, scan a bill, or launch PhonePe / GPay.${ctx?.safeToday !== undefined ? ` Your safe daily limit is ₹${Math.round(ctx.safeToday)}.` : ""} Every saved bill deducts from your remaining balance automatically.`;
   }
   if (/goal|week|month|notify|reminder/.test(lower)) {
+    if (isHinglish) return "Week tab mein jaake apna Island Roadmap aur weekly/monthly goals check karo bhai. Alerts on rakho!";
     return "Open the Week tab to set weekly and monthly goals. Turn on alerts there to receive end-of-week, end-of-month, and missed-target notifications.";
   }
-  if (/protein|meal|mess|food|eat/.test(lower)) {
+  if (/protein|meal|mess|food|eat|khana/.test(lower)) {
     const gap =
       ctx?.proteinTarget !== undefined && ctx?.proteinLogged !== undefined
         ? Math.max(0, Math.round(ctx.proteinTarget - ctx.proteinLogged))
         : null;
+    if (isHinglish) {
+      const g = gap !== null ? ` Aaj abhi ~${gap}g protein bacha hai.` : "";
+      return `Today tab mein mess khana log karo ya menu scan karo.${g} Protein gap ke liye eggs, paneer ya soya add kar sakte ho!`;
+    }
     const gapText = gap !== null ? ` You have about ${gap} g of protein left today.` : "";
     return `Open the Today tab to log mess meals or scan the mess menu.${gapText} The app uses its verified food table for safe nutrient ranges.`;
   }
-  if (/gym|workout|streak|rank/.test(lower)) {
+  if (/gym|workout|exercise|streak|rank/.test(lower)) {
+    if (isHinglish) return "Gym tab kholo bhai — aaj ka body-part workout animated demo ke saath ready hai! Har exercise tick karo aur XP kamao.";
     return "Open the Gym tab to start or finish a workout. Completed meals and workouts earn XP and raise your rank in the Profile tab.";
   }
+  if (isHinglish) return "Offline helper mode active hai bhai! Mess protein, aaj ki gym exercises, UPI budget ya island roadmap ke baare mein pucho.";
   return "I am running in offline helper mode right now. Ask me about logging meals, scanning bills, PhonePe or GPay tracking, weekly goals, or gym sessions.";
 }
 
@@ -114,9 +125,10 @@ export async function POST(req: Request) {
 
   try {
     const client = sarvam();
+    const langCfg = getSarvamLang(body.context?.regionalLang ?? (body.context?.lang === "hi" ? "hi-IN" : "hinglish"));
     const ctxLine = body.context
-      ? `User snapshot: rank=${body.context.rank ?? "E"}, protein=${body.context.proteinLogged ?? 0}/${body.context.proteinTarget ?? 0}g, safeToday=₹${body.context.safeToday ?? 0}, monthLeft=₹${body.context.monthLeft ?? 0}, lang=${body.context.lang ?? "en"}.`
-      : "User snapshot: unavailable.";
+      ? `User snapshot: rank=${body.context.rank ?? "E"}, protein=${body.context.proteinLogged ?? 0}/${body.context.proteinTarget ?? 0}g, safeToday=₹${body.context.safeToday ?? 0}, monthLeft=₹${body.context.monthLeft ?? 0}. Language rule: ${langCfg.chatInstruction}`
+      : `Language rule: ${langCfg.chatInstruction}`;
 
     const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
       { role: "system", content: `${SYSTEM_PROMPT}\n${ctxLine}` },
