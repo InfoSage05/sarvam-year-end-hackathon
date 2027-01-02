@@ -571,7 +571,7 @@ export default function App() {
               }}
             />
           )}
-          {view === "profile" && <Profile data={data} go={setView} />}
+          {view === "profile" && <Profile data={data} go={setView} onIdentityUpdated={(u) => setAuthUser(u)} />}
           {view === "settings" && <Settings key={data.profile ? "p" : "n"} data={data} go={setView} />}
           {(view === "scan" || view === "order") && (
             <Scan

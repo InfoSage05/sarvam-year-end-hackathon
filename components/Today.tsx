@@ -77,7 +77,15 @@ export default function Today({
     if (!activeDraft.length) return;
     await save(activeDraft);
     const next = daySummary(today, { ...data, meals: await db.meals.toArray() });
-    setWorkoutPopupOpen(true);
+    const popupKey = `mm_workout_popup_${today}_${slot}`;
+    if (typeof window === "undefined" || !window.sessionStorage.getItem(popupKey)) {
+      try {
+        window.sessionStorage.setItem(popupKey, "1");
+      } catch {
+        // Ignore privacy mode storage errors
+      }
+      setWorkoutPopupOpen(true);
+    }
     if (next.targets) {
       void say(
         { id: "logged", protein: mid(next.eaten.protein), left: Math.max(0, next.targets.protein - mid(next.eaten.protein)) },

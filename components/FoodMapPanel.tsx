@@ -353,7 +353,7 @@ export function FoodMapPanel({
             </button>
           </div>
           <div className="pointer-events-none absolute left-2.5 top-2.5 z-10 rounded border border-[#FF1E2D]/60 bg-[#070709]/85 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#FF1E2D] backdrop-blur-sm">
-            LIVE MAP · {activePick.spotType}
+            SEARCH ZONE · {activePick.spotType}
           </div>
         </div>
 
@@ -362,7 +362,7 @@ export function FoodMapPanel({
           <div className="min-w-0">
             <p className="truncate font-bold text-[#F8F8FA]">{activePick.name}</p>
             <p className="font-mono text-[10px] text-[#FF1E2D]">
-              {activePick.need} · {activePick.estPrice} · {activePick.distance}
+              {activePick.need} · {activePick.estPrice} · est. {activePick.distance} zone
             </p>
           </div>
           <button

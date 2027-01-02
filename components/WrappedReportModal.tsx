@@ -1,151 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { DISH, TABLE } from "@/data";
-import { addDays } from "@/lib/date";
-import { burned } from "@/lib/engine/gym";
-import { mid, sumItems } from "@/lib/engine/nutrition";
 import { computeProgression } from "@/lib/engine/progression";
+import { buildWrappedStats, formatWrappedShareText, type WrappedMode } from "@/lib/engine/wrapped";
 import type { AppData } from "./App";
 import { IconBolt, IconCheck, IconClose, IconDumbbell, IconFlame, IconTrophy } from "./Icons";
 import { WebCoach } from "./WebCoach";
 
-export type WrappedMode = "weekly" | "monthly";
-
-interface WrappedStats {
-  periodLabel: string;
-  daysCount: number;
-  activeDays: number;
-  mealsLogged: number;
-  totalProtein: number;
-  avgProtein: number;
-  totalKcal: number;
-  avgKcal: number;
-  bestProteinDay: { date: string; protein: number } | null;
-  topDish: { name: string; count: number } | null;
-  gymDone: number;
-  gymTarget: number;
-  totalGymMins: number;
-  totalBurned: number;
-  totalSpent: number;
-  avgSpent: number;
-  budgetTarget: number;
-  budgetSaved: number;
-  archetype: { title: string; subtitle: string; vibe: string };
-}
-
-function buildWrappedStats(data: AppData, mode: WrappedMode): WrappedStats {
-  const daysCount = mode === "weekly" ? 7 : 30;
-  const startDate = addDays(data.today, -(daysCount - 1));
-  const inWindow = (date: string) => date >= startDate && date <= data.today;
-
-  const meals = data.meals.filter((m) => !m.skipped && inWindow(m.date));
-  const sessions = data.sessions.filter((s) => s.status === "done" && inWindow(s.date));
-  const expenses = data.expenses.filter((e) => inWindow(e.date));
-
-  const daySet = new Set<string>();
-  const proteinByDay = new Map<string, number>();
-  const dishCounts = new Map<string, number>();
-  let totalProtein = 0;
-  let totalKcal = 0;
-
-  for (const m of meals) {
-    daySet.add(m.date);
-    const sums = sumItems(m.items, DISH, TABLE);
-    const p = mid(sums.protein);
-    const k = mid(sums.kcal);
-    totalProtein += p;
-    totalKcal += k;
-    proteinByDay.set(m.date, (proteinByDay.get(m.date) ?? 0) + p);
-    for (const item of m.items) {
-      dishCounts.set(item.dishId, (dishCounts.get(item.dishId) ?? 0) + item.qty);
-    }
-  }
-
-  for (const s of sessions) daySet.add(s.date);
-  for (const e of expenses) daySet.add(e.date);
-
-  let bestProteinDay: { date: string; protein: number } | null = null;
-  for (const [date, protein] of proteinByDay.entries()) {
-    if (!bestProteinDay || protein > bestProteinDay.protein) {
-      bestProteinDay = { date, protein: Math.round(protein) };
-    }
-  }
-
-  let topDish: { name: string; count: number } | null = null;
-  for (const [dishId, count] of dishCounts.entries()) {
-    if (!topDish || count > topDish.count) {
-      const d = DISH.get(dishId);
-      topDish = { name: (data.settings.lang === "hi" ? d?.nameHi : d?.name) ?? dishId, count };
-    }
-  }
-
-  const totalGymMins = sessions.reduce((sum, s) => sum + (s.minutes ?? 45), 0);
-  const weight = data.profile?.weightKg ?? 65;
-  const totalBurned = sessions.reduce((sum, s) => sum + Math.round(mid(burned(s.type, weight, s.minutes ?? 45, data.settings.place))), 0);
-  const totalSpent = Math.round(expenses.reduce((sum, e) => sum + e.amount, 0));
-  const budgetTarget = mode === "weekly" ? Math.round((data.settings.monthlyMoney / 30) * 7) : Math.round(data.settings.monthlyMoney);
-  const gymTarget = mode === "weekly" ? data.settings.gymDays : Math.round((data.settings.gymDays / 7) * 30);
-
-  const trackedDays = Math.max(1, proteinByDay.size || 1);
-  const avgProtein = Math.round(totalProtein / trackedDays);
-  const avgKcal = Math.round(totalKcal / trackedDays);
-  const avgSpent = Math.round(totalSpent / daysCount);
-  const budgetSaved = Math.max(0, budgetTarget - totalSpent);
-
-  const gymRatio = gymTarget > 0 ? sessions.length / gymTarget : 0;
-  let archetype = {
-    title: "The Rising Arc",
-    subtitle: "Consistent starts beat perfect streaks.",
-    vibe: "You showed up and logged real progress.",
-  };
-  if (gymRatio >= 0.85 && avgProtein >= 65) {
-    archetype = {
-      title: "The Iron Monarch",
-      subtitle: "High protein. High consistency. Pure discipline.",
-      vibe: "You dominated both the mess hall and the gym floor.",
-    };
-  } else if (gymRatio >= 0.8) {
-    archetype = {
-      title: "The Gym Regular",
-      subtitle: "Rain or exams, you still hit your sets.",
-      vibe: "Your iron habit is locked in for the long haul.",
-    };
-  } else if (avgProtein >= 65) {
-    archetype = {
-      title: "The Macro Sniper",
-      subtitle: "Every gram of hostel protein counted.",
-      vibe: "You squeezed serious fuel out of everyday meals.",
-    };
-  } else if (totalSpent > 0 && totalSpent <= budgetTarget) {
-    archetype = {
-      title: "The Budget Tactician",
-      subtitle: "Strong macros without draining your wallet.",
-      vibe: "Smart hostel spending kept your month safe.",
-    };
-  }
-
-  return {
-    periodLabel: mode === "weekly" ? "Weekly Wrapped" : "Monthly Wrapped",
-    daysCount,
-    activeDays: daySet.size,
-    mealsLogged: meals.length,
-    totalProtein: Math.round(totalProtein),
-    avgProtein,
-    totalKcal: Math.round(totalKcal),
-    avgKcal,
-    bestProteinDay,
-    topDish,
-    gymDone: sessions.length,
-    gymTarget,
-    totalGymMins,
-    totalBurned,
-    totalSpent,
-    avgSpent,
-    budgetTarget,
-    budgetSaved,
-    archetype,
-  };
-}
+export type { WrappedMode };
 
 const SLIDE_BG = [
   "radial-gradient(circle at 20% 15%, rgba(255,30,45,0.42), transparent 46%), radial-gradient(circle at 85% 85%, rgba(185,16,28,0.34), transparent 50%), linear-gradient(160deg, #070709 0%, #160407 52%, #040406 100%)",
@@ -170,7 +32,23 @@ export function WrappedReportModal({
   const [copied, setCopied] = useState(false);
 
   const TOTAL_SLIDES = 6;
-  const stats = useMemo(() => buildWrappedStats(data, mode), [data, mode]);
+  const stats = useMemo(
+    () =>
+      buildWrappedStats(
+        {
+          today: data.today,
+          meals: data.meals,
+          sessions: data.sessions,
+          expenses: data.expenses,
+          profile: data.profile,
+          settings: data.settings,
+          dishes: DISH,
+          table: TABLE,
+        },
+        mode,
+      ),
+    [data, mode],
+  );
   const prog = useMemo(
     () =>
       computeProgression({
@@ -204,14 +82,7 @@ export function WrappedReportModal({
   };
 
   async function copySummary() {
-    const text = [
-      `MessMacro ${stats.periodLabel} — ${userName} (${prog.rank.tier}-Rank)`,
-      `Archetype: ${stats.archetype.title}`,
-      `Protein: ${stats.totalProtein}g total (~${stats.avgProtein}g/day) | ${stats.mealsLogged} meals`,
-      `Gym: ${stats.gymDone}/${stats.gymTarget} sessions | ${stats.totalGymMins} min | ~${stats.totalBurned} kcal burned`,
-      `Spend: ₹${stats.totalSpent} total (avg ₹${stats.avgSpent}/day)`,
-      `XP: ${prog.totalXp} | Rhythm: ${prog.currentRhythm} days`,
-    ].join("\n");
+    const text = formatWrappedShareText(stats, userName, prog.rank.tier, prog.totalXp, prog.currentRhythm);
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);

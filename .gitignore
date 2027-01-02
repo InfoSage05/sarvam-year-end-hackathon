@@ -7,8 +7,7 @@ node_modules/
 next-env.d.ts
 .vercel
 *.docx
-evals/private/
 *.tar.gz
-
-.vercel
-.env*
+*.mp4
+messmenu.pdf
+evals/private/
