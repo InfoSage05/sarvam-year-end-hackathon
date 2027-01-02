@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { DISH, TABLE } from "@/data";
+import { updateAccountIdentity } from "@/lib/client/auth";
 import { ALLERGENS, type Profile as ProfileType } from "@/lib/types";
 import { computeProgression } from "@/lib/engine/progression";
 import { setKv } from "@/lib/db";
@@ -8,6 +9,7 @@ import type { AppData } from "./App";
 import { CyberScrambleText } from "./CyberTransition";
 import { DrippingSkyline } from "./InkPrimitives";
 import { WebCoach } from "./WebCoach";
+import { WrappedReportModal, type WrappedMode } from "./WrappedReportModal";
 import {
   AVATARS,
   AnimeAvatar,
@@ -98,6 +100,8 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
   const [draft, setDraft] = useState<ProfileType>(current);
   const [tab, setTab] = useState<"details" | "quests">("details");
   const [savedMsg, setSavedMsg] = useState("");
+  const [editError, setEditError] = useState("");
+  const [wrappedMode, setWrappedMode] = useState<WrappedMode | null>(null);
   const quickPhotoInput = useRef<HTMLInputElement | null>(null);
   const editorPhotoInput = useRef<HTMLInputElement | null>(null);
 
@@ -135,10 +139,22 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
   };
 
   async function saveProfile() {
+    setEditError("");
+    const rawHandle = (draft.handle?.trim() || "MESS_PLAYER").replace(/^@/, "");
+    const cleanHandle = rawHandle.toUpperCase().replace(/[^A-Z0-9_.-]/g, "_").slice(0, 20);
+    const cleanName = draft.displayName?.trim() || "Hostel Athlete";
+    const authRes = await updateAccountIdentity({ username: cleanHandle, displayName: cleanName });
+    if (!authRes.ok) {
+      setEditError(authRes.error || "Could not update username.");
+      return;
+    }
     const cleaned: ProfileType = {
       ...draft,
-      displayName: draft.displayName?.trim() || "Hostel Athlete",
-      handle: (draft.handle?.trim() || "MESS_PLAYER").toUpperCase().replace(/[^A-Z0-9_]/g, "_").slice(0, 20),
+      age: Math.min(90, Math.max(13, Math.round(draft.age || 20))),
+      heightCm: Math.min(220, Math.max(120, Math.round(draft.heightCm || 170))),
+      weightKg: Math.min(200, Math.max(35, Math.round(draft.weightKg || 65))),
+      displayName: cleanName,
+      handle: cleanHandle,
       college: draft.college?.trim() || "",
       hostel: draft.hostel?.trim() || "",
       socials: {
@@ -149,7 +165,7 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
     };
     await setKv("profile", cleaned);
     setEditing(false);
-    setSavedMsg(cleaned.condition ? "Saved. Food values only (speak to a doctor for targets)." : "Profile loadout updated.");
+    setSavedMsg(cleaned.condition ? "Saved. Food values only (speak to a doctor for targets)." : "Username, age & profile details updated.");
   }
 
   const displayName = (current.displayName || "Hostel Athlete").toUpperCase();
@@ -157,6 +173,9 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
 
   return (
     <div className="mm-system-enter space-y-4">
+      {wrappedMode && (
+        <WrappedReportModal data={data} initialMode={wrappedMode} onClose={() => setWrappedMode(null)} />
+      )}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* LEFT / MAIN COLUMN — Matiks Profile Card + Achievements + 4-Card Ratings */}
         <div className="min-w-0 space-y-4">
@@ -255,10 +274,18 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
                 )}
               </div>
 
-              {/* Primary Glowing Lime Outline CTA (Matiks style) */}
-              <button onClick={openEditor} className="btn-outline-lime mt-4 w-full">
-                {editing ? "Editing Profile..." : "Edit Profile & Loadout"}
-              </button>
+              {/* Primary CTA + Quick Wrapped Report Buttons */}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button onClick={openEditor} className="btn-outline-lime flex-1">
+                  {editing ? "Editing Profile..." : "Edit Username, Age & Details"}
+                </button>
+                <button type="button" onClick={() => setWrappedMode("weekly")} className="btn-crimson px-4 text-xs">
+                  Weekly Wrapped
+                </button>
+                <button type="button" onClick={() => setWrappedMode("monthly")} className="btn-outline-crimson px-4 text-xs">
+                  Monthly
+                </button>
+              </div>
               {savedMsg && <p className="mt-2 text-xs font-medium text-[var(--mm-lime)]">{savedMsg}</p>}
             </div>
           </section>
@@ -350,14 +377,19 @@ export default function Profile({ data, go }: { data: AppData; go: (view: string
                 </div>
 
                 {/* Identity Fields */}
+                {editError && (
+                  <p className="rounded-lg border border-[#FF1E2D] bg-[#FF1E2D]/15 px-3 py-2 text-xs font-medium text-[#F8F8FA]">
+                    {editError}
+                  </p>
+                )}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="text-xs text-[var(--mm-text-secondary)]">
                     Display Name
-                    <input className="hud-field mt-1" maxLength={32} value={draft.displayName ?? ""} onChange={(e) => patch({ displayName: e.target.value })} placeholder="Ayushman Paul" />
+                    <input className="hud-field mt-1" maxLength={32} value={draft.displayName ?? ""} onChange={(e) => patch({ displayName: e.target.value })} placeholder="Your Name" />
                   </label>
                   <label className="text-xs text-[var(--mm-text-secondary)]">
-                    Hunter Handle
-                    <input className="hud-field mt-1 font-mono uppercase" maxLength={20} value={draft.handle ?? ""} onChange={(e) => patch({ handle: e.target.value })} placeholder="INFOSAGE05" />
+                    Username / Handle
+                    <input className="hud-field mt-1 font-mono uppercase" maxLength={20} value={draft.handle ?? ""} onChange={(e) => patch({ handle: e.target.value })} placeholder="USERNAME" />
                   </label>
                   <label className="text-xs text-[var(--mm-text-secondary)]">
                     College / Campus

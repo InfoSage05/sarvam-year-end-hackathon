@@ -3,17 +3,19 @@ import { useEffect, useState } from "react";
 import { CyberScrambleText } from "@/components/CyberTransition";
 import { InkBrushDivider } from "@/components/InkPrimitives";
 import { DISH, TABLE } from "@/data";
+import { getDayGymPlan } from "@/data/exercises";
 import { say } from "@/lib/client/api";
 import { currentSlot, daySummary, mealId, menuItems } from "@/lib/client/state";
 import { db } from "@/lib/db";
-import { addDays } from "@/lib/date";
+import { addDays, weekday } from "@/lib/date";
 import { mid } from "@/lib/engine/nutrition";
 import { planHome, planOutside, type Plan } from "@/lib/engine/planner";
 import { computeProgression } from "@/lib/engine/progression";
 import { SLOTS, type LogItem, type Slot } from "@/lib/types";
 import type { AppData } from "./App";
+import { FoodExercisePopup } from "./FoodExercisePopup";
 import { FoodMapPanel } from "./FoodMapPanel";
-import { IconBolt, IconChat, IconCheck, IconCompass, IconMic, IconScan } from "./Icons";
+import { IconBolt, IconChat, IconCheck, IconCompass, IconDumbbell, IconMic, IconScan } from "./Icons";
 import { WebCoach } from "./WebCoach";
 
 const range = (r: { lo: number; hi: number }) => `${Math.round(r.lo)}–${Math.round(r.hi)}`;
@@ -40,6 +42,8 @@ export default function Today({
   const [wanted, setWanted] = useState("");
   const [left, setLeft] = useState(false);
   const [returnBanner, setReturnBanner] = useState(false);
+  const [workoutPopupOpen, setWorkoutPopupOpen] = useState(false);
+  const todayPlan = getDayGymPlan(data.gymSchedule, weekday(today));
 
   const source = logged && !logged.skipped ? logged.items : menuItems(menu, today, slot, meals);
   const key = JSON.stringify(source);
@@ -73,6 +77,7 @@ export default function Today({
     if (!activeDraft.length) return;
     await save(activeDraft);
     const next = daySummary(today, { ...data, meals: await db.meals.toArray() });
+    setWorkoutPopupOpen(true);
     if (next.targets) {
       void say(
         { id: "logged", protein: mid(next.eaten.protein), left: Math.max(0, next.targets.protein - mid(next.eaten.protein)) },
@@ -108,7 +113,29 @@ export default function Today({
 
   return (
     <div className="mm-system-enter grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      {workoutPopupOpen && (
+        <FoodExercisePopup
+          plan={todayPlan}
+          kcalLogged={mid(s.eaten.kcal)}
+          proteinLogged={mid(s.eaten.protein)}
+          proteinTarget={s.targets?.protein ?? 100}
+          mealsCount={meals.filter((m) => m.date === today && !m.skipped).length}
+          onStartGym={() => go("gym")}
+          onClose={() => setWorkoutPopupOpen(false)}
+        />
+      )}
       <div className="min-w-0 space-y-4">
+        <button
+          type="button"
+          onClick={() => setWorkoutPopupOpen(true)}
+          className="mm-tap flex w-full items-center justify-between gap-3 rounded-xl border border-[#FF1E2D]/50 bg-[#111116] px-4 py-2.5 text-left hover:border-[#FF1E2D]"
+        >
+          <span className="flex items-center gap-2 text-xs font-bold text-white">
+            <IconDumbbell size={16} className="mm-icon-bob text-[#FF1E2D]" />
+            Suggest Workout for Today&apos;s Food (~{Math.round(mid(s.eaten.kcal))} kcal)
+          </span>
+          <span className="font-mono text-[10px] font-bold uppercase text-[#FF1E2D]">Open Pop-Up →</span>
+        </button>
         {returnBanner && (
           <section className="mm-system-enter flex flex-wrap items-center justify-between gap-3 rounded border-2 border-[#FF1E2D] bg-[#111116] p-3.5 text-sm shadow-[3px_3px_0_#000000]">
             <p className="min-w-0 flex-1 text-[#F8F8FA]">

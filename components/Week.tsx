@@ -1,9 +1,11 @@
 "use client";
+import { useState } from "react";
 import { DISH, TABLE } from "@/data";
 import { CyberScrambleText } from "@/components/CyberTransition";
 import { GoalsPanel } from "@/components/GoalsPanel";
 import { InkBrushDivider } from "@/components/InkPrimitives";
 import { IslandRoadmap } from "@/components/IslandRoadmap";
+import { WrappedReportModal, type WrappedMode } from "@/components/WrappedReportModal";
 import { say } from "@/lib/client/api";
 import { daySummary, weekHabit } from "@/lib/client/state";
 import { addDays } from "@/lib/date";
@@ -12,12 +14,13 @@ import { sanitizeGoals } from "@/lib/engine/goals";
 import { mid } from "@/lib/engine/nutrition";
 import { computeProgression } from "@/lib/engine/progression";
 import type { AppData } from "./App";
-import { IconVolume } from "./Icons";
+import { IconTrophy, IconVolume } from "./Icons";
 
 const PART = { protein: "Protein", energy: "Energy", produce: "Fibre, dal & fruit", movement: "Movement", money: "Money" };
 
 export default function Week({ data }: { data: AppData }) {
   const { t, today, settings, profile } = data;
+  const [wrappedMode, setWrappedMode] = useState<WrappedMode | null>(null);
   const h = weekHabit(today, data);
   const s = daySummary(today, data);
   const burn = profile?.condition ? 0 : s.burn;
@@ -42,6 +45,42 @@ export default function Week({ data }: { data: AppData }) {
 
   return (
     <div className="mm-system-enter space-y-4">
+      {wrappedMode && (
+        <WrappedReportModal data={data} initialMode={wrappedMode} onClose={() => setWrappedMode(null)} />
+      )}
+
+      {/* Spotify Wrapped Style Weekly & Monthly Report Hero */}
+      <section className="mm-border-beam">
+        <div
+          className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5"
+          style={{
+            background:
+              "radial-gradient(circle at 12% 20%, rgba(255,30,45,0.28), transparent 48%), linear-gradient(145deg, #090305 0%, #111116 58%, #070709 100%)",
+          }}
+        >
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF1E2D]">
+              STORY RECAPS // SPOTIFY-STYLE WRAPPED
+            </p>
+            <h2 className="cyber-title mt-0.5 flex items-center gap-2 text-xl text-white sm:text-2xl">
+              <IconTrophy size={20} className="mm-icon-bob text-[#FF1E2D]" />
+              <CyberScrambleText text="YOUR FITNESS WRAPPED" />
+            </h2>
+            <p className="mt-1 text-xs text-[#A2A2B2]">
+              Swipe through your protein, gym sessions, spending, and athlete archetype in smooth story cards.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setWrappedMode("weekly")} className="btn-crimson min-h-10 px-4 text-xs">
+              Weekly Wrapped
+            </button>
+            <button type="button" onClick={() => setWrappedMode("monthly")} className="btn-outline-crimson min-h-10 px-4 text-xs">
+              Monthly Wrapped
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* Game-Style Island Progression Roadmap */}
       <IslandRoadmap
         stats={{

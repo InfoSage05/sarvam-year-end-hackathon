@@ -129,3 +129,34 @@ export async function enterGuestMode(): Promise<void> {
   await deleteKv("authUserId");
   await setKv("guestMode", true);
 }
+
+export async function updateAccountIdentity(patch: {
+  username?: string;
+  displayName?: string;
+  email?: string;
+}): Promise<AuthResult> {
+  const current = await getRememberedUser();
+  if (!current) return { ok: true };
+  const nextUsername = patch.username ? normalizeUsername(patch.username) : current.username;
+  if (nextUsername.length < 3) {
+    return { ok: false, error: "Username must have at least 3 characters." };
+  }
+  if (nextUsername !== current.username) {
+    const taken = await db.users.where("username").equals(nextUsername).first();
+    if (taken && taken.id !== current.id) {
+      return { ok: false, error: "That username is already used by another local account." };
+    }
+  }
+  const nextEmail = patch.email !== undefined ? patch.email.trim().toLowerCase() : current.email;
+  if (nextEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+    return { ok: false, error: "Enter a valid email address." };
+  }
+  const updated: UserAccount = {
+    ...current,
+    username: nextUsername,
+    displayName: patch.displayName?.trim() || current.displayName,
+    email: nextEmail,
+  };
+  await db.users.put(updated);
+  return { ok: true, user: updated };
+}
